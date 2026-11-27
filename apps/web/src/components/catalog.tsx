@@ -6,6 +6,8 @@ import { useMemo, useState } from 'react'
 import { locale, messages } from '@/i18n/pt-BR'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
+import { feedback } from '@/i18n/feedback'
+import { Empty } from './ui/state'
 import { Table, TableCell, TableHead } from './ui/table'
 
 type Cell = string | { label: string; href: string }
@@ -42,13 +44,14 @@ export function Catalog({ title, headings, rows }: { title: string; headings: st
         <TableHead key={header.id}>{flexRender(header.column.columnDef.header, header.getContext())}</TableHead>)}</tr>)}</thead>
       <tbody>{table.getRowModel().rows.map(row => <tr key={row.id}>{row.getVisibleCells().map(cell =>
         <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>)}</tr>)}
-        {!table.getRowModel().rows.length && <tr><TableCell colSpan={headings.length}>{labels.empty}</TableCell></tr>}
+        {!table.getRowModel().rows.length && <tr><TableCell colSpan={headings.length}><Empty>{filter && rows.length ? feedback.emptyFilter : labels.empty}</Empty></TableCell></tr>}
       </tbody>
     </Table>
-    <div className="table-footer"><span>{labels.rows} · {new Intl.NumberFormat(locale).format(table.getFilteredRowModel().rows.length)}</span>
+    <div className="table-footer"><span aria-live="polite">{labels.rows} · {new Intl.NumberFormat(locale).format(table.getFilteredRowModel().rows.length)}
+      {table.getPageCount() > 1 && <> · {feedback.page(table.getState().pagination.pageIndex + 1, table.getPageCount())}</>}</span>
       <div className="pagination">
-        <Button variant="outline" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}><ChevronLeft size={15} />{labels.previous}</Button>
-        <Button variant="outline" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{labels.next}<ChevronRight size={15} /></Button>
+        <Button variant="outline" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}><ChevronLeft size={15} aria-hidden="true" />{labels.previous}</Button>
+        <Button variant="outline" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{labels.next}<ChevronRight size={15} aria-hidden="true" /></Button>
       </div>
     </div>
   </section>

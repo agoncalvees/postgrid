@@ -192,3 +192,11 @@ h1, h2, h3 { font-family: var(--font-heading); font-weight: 600; }
 .overview-section { margin-bottom: 16px; }
 .overview-section > h2 { margin: 0; padding: 14px 14px 10px; font-size: 19px; }
 @media (max-width: 680px) { .overview-status > div + div { border-left: 0; border-top: 1px solid var(--line); } }
+
+/* Armazenamento */
+.storage-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); border-top: 1px solid var(--line); }
+.storage-summary > div { padding: 12px 14px; }
+.storage-summary strong { display: block; margin-top: 2px; font: 600 20px var(--font-heading); }
+.sample-list { margin: 0; padding: 10px 14px 10px 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; display: grid; gap: 3px; }
+.sample-list strong { color: var(--foreground); }
+.sample-failure { color: #8a1f20; }
