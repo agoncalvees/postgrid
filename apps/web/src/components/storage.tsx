@@ -31,8 +31,9 @@ export function Storage({ domains }: { domains: Domain[] }) {
           const params = new URLSearchParams({ server: domain.serverId, domain: domain.name })
           try {
             const response = await fetch(`/api/storage?${params}`, { signal, cache: 'no-store' })
+            const body = response.ok ? null : await response.clone().json().catch(() => null) as unknown
             return response.ok ? { domain, sample: await response.json() as Snapshot }
-              : { domain, sample: null, failure: readFailureMessage(response.status) }
+              : { domain, sample: null, failure: readFailureMessage(response.status, body) }
           } catch (cause) {
             if (signal.aborted) throw cause
             return { domain, sample: null, failure: readFailureMessage(null) }

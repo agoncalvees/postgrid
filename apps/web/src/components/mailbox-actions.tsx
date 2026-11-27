@@ -23,10 +23,11 @@ export async function submitMailAction(input: z.output<typeof mailMutation>, end
   try {
     const response = await fetch(endpoint, { method: 'POST',
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), cache: 'no-store' })
-    const reason = mailWriteFailure(response.status)
+    const body = await response.clone().json().catch(() => null) as unknown
+    const reason = mailWriteFailure(response.status, body)
     if (reason) return { operation: input.operation, status: 'failed', code: null, reason, resourceId: null }
     if (response.ok) {
-      const receipt = panelOperationReceipt.parse(await response.json())
+      const receipt = panelOperationReceipt.parse(body)
       if (receipt.operation === input.operation) return receipt
     }
   } catch {
@@ -42,6 +43,7 @@ export function generateMailboxPassword() {
 function noticeText(value: OperationResult, subject?: OperationSubject) {
   if (value.status === 'failed') return feedback.write[value.reason]
   if (value.status === 'rejected') return value.code ? text.rejected[value.code] : text.rejected.agent_rejected
+  if (value.status === 'indeterminate' && value.code === 'agent_unavailable') return text.agentUnavailable
   if (value.status !== 'applied') return text.unknown
   return subject ? `${text.applied[subject.action]}: ${subject.target}.` : text.complete
 }
@@ -51,7 +53,7 @@ export function OperationNotice({ value, subject, update }: {
 }) {
   const [busy, setBusy] = useState(false)
   const [lookup, setLookup] = useState<string>()
-  const checkable = value.status === 'pending' || value.status === 'indeterminate' || value.status === 'failed' && value.reason === 'conflict'
+  const checkable = value.status === 'pending' || value.status === 'indeterminate' || value.status === 'failed' && ['conflict', 'agent'].includes(value.reason)
   const tone = value.status === 'applied' ? 'success' : value.status === 'pending' || value.status === 'indeterminate' ? 'warning' : 'error'
   async function check() {
     setBusy(true)

@@ -12,7 +12,9 @@ export const feedback = {
   },
   write: {
     session: 'Sua sessão expirou. Nada foi alterado. Entre novamente e repita a operação.',
-    denied: 'Alteração recusada: a escrita de e-mail está desabilitada nesta instalação ou sua conta não pode alterar este domínio.',
+    denied: 'Sua conta não tem permissão para alterar este domínio. Nada foi alterado.',
+    disabled: 'A escrita de e-mail está desabilitada nesta instalação ou no agente. Nada foi alterado.',
+    agent: 'O agente não confirmou a operação. Consulte o recibo antes de repetir qualquer alteração.',
     missing: 'O domínio ou o registro não está disponível no escopo atual. Atualize a lista.',
     conflict: 'Esta operação já foi registrada com o mesmo identificador. Consulte o recibo em vez de repetir a alteração.',
     rate: 'Muitas alterações em sequência. Nada foi alterado. Aguarde alguns segundos.',

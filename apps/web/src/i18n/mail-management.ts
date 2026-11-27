@@ -38,6 +38,7 @@ export const mailManagement = {
   loading: 'Consultando a caixa postal…',
   complete: 'Operação concluída.',
   unknown: 'O resultado ainda não foi confirmado. Consulte o recibo antes de repetir a alteração.',
+  agentUnavailable: 'O agente não respondeu. Consulte o recibo antes de repetir qualquer alteração.',
   getReceipt: 'Consultar recibo',
   rejected: {
     address_conflict: 'O endereço já está em uso por uma conta ou alias.',

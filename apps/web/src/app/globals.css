@@ -179,6 +179,7 @@ h1, h2, h3 { font-family: var(--font-heading); font-weight: 600; }
 .overview-value { display: flex; align-items: center; gap: 7px; margin-top: 4px; font: 600 21px/1.2 var(--font-heading); overflow-wrap: anywhere; }
 .overview-value[data-tone=write] { color: #1d5c49; }
 .overview-value[data-tone=read] { color: #1c3f6e; }
+.overview-health { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
 .metric-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .metric { display: grid; grid-template-columns: 36px 1fr auto 18px; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; }
 .metric:hover { border-color: #b9cbe2; background: #f9fbfe; }
