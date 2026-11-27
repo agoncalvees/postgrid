@@ -38,8 +38,8 @@ if (major > 24 || (major === 24 && minor >= 14)) report('OK', 'Node.js', process
 else report('BLOQUEIO', 'Node.js 24.14 ou superior', `encontrado ${process.versions.node}`)
 
 const pnpm = output('pnpm', ['--version'])
-if (/^11\./.test(pnpm)) report('OK', 'pnpm', pnpm)
-else report('REVISAR', 'pnpm 11', pnpm ? `encontrado ${pnpm}` : 'não encontrado; use corepack pnpm@11.10.0')
+if (pnpm === '11.10.0') report('OK', 'pnpm', pnpm)
+else report('BLOQUEIO', 'pnpm 11.10.0', pnpm ? `encontrado ${pnpm}; ative a versão do projeto` : 'não encontrado; use corepack pnpm@11.10.0')
 
 if (output('docker', ['--version'])) report('OK', 'cliente Docker', output('docker', ['--version']))
 else report('BLOQUEIO', 'cliente Docker', 'instale OrbStack (macOS) ou Docker Engine (Debian 13); veja docs/LABORATORIO.md')
@@ -71,7 +71,7 @@ else report('BLOQUEIO', 'cURL com SMTP e IMAPS', curl ? 'recompile o cURL com su
 const opensslBin = process.env.OPENSSL_BIN || 'openssl'
 const openssl = output(opensslBin, ['version'])
 if (/^OpenSSL 3\./.test(openssl)) report('OK', 'OpenSSL 3', openssl)
-else report('REVISAR', 'OpenSSL 3', openssl ? `${openssl}; defina OPENSSL_BIN se necessário` : 'não encontrado')
+else report('BLOQUEIO', 'OpenSSL 3', openssl ? `${openssl}; defina OPENSSL_BIN para apontar ao OpenSSL 3` : 'não encontrado; configure OPENSSL_BIN para o OpenSSL 3')
 
 try {
   const stats = statfsSync(local)
