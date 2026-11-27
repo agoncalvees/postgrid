@@ -2,6 +2,10 @@
 
 Fundação proprietária e self-hosted para administração de e-mail corporativo. A interface em português brasileiro oferece visão geral, consultas de empresas, domínios, caixas postais, servidores, auditoria e configuração do segundo fator.
 
+## Laboratório de e-mail
+
+Use `pnpm lab:up` para provisionar duas instâncias fictícias com escrita opt-in e checagens de protocolo. Use `pnpm lab:test` para a suíte de navegador. Consulte os requisitos e portas em [Laboratório](docs/LABORATORIO.md) e as evidências em [STATUS.md](STATUS.md).
+
 ## Ambiente demonstrativo
 
 Requisitos: Node.js 24, pnpm 11, Docker com Compose v2 e OpenSSL 3. Em Windows, informe o caminho do OpenSSL pela variável `OPENSSL_BIN` se ele estiver fora do PATH. O ambiente usa apenas dados em domínios reservados `.test`.

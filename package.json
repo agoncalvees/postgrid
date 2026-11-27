@@ -17,7 +17,11 @@
     "db:generate": "pnpm --filter @postgrid/database generate",
     "db:migrate": "pnpm --filter @postgrid/database migrate",
     "db:seed": "pnpm --filter @postgrid/web seed",
-    "local:init": "node infrastructure/local/init.mjs"
+    "local:init": "node infrastructure/local/init.mjs",
+    "lab:up": "node infrastructure/local/lab.mjs up",
+    "lab:down": "node infrastructure/local/lab.mjs down",
+    "lab:smoke": "node infrastructure/local/lab.mjs smoke",
+    "lab:test": "node infrastructure/local/lab.mjs test"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",

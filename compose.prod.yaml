@@ -1,0 +1,121 @@
+name: postgrid-prod
+
+x-panel: &panel
+  image: ${POSTGRID_WEB_IMAGE:?defina a imagem de release do painel}
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  volumes:
+    - ./infrastructure/deploy/load-panel-config.sh:/usr/local/share/postgrid/load-panel-config.sh:ro
+  entrypoint: ["/bin/sh", "/usr/local/share/postgrid/load-panel-config.sh"]
+
+x-panel-env: &panel-env
+  BETTER_AUTH_URL: https://${POSTGRID_HTTPS_HOST:?defina o nome HTTPS do painel}
+  POSTGRID_PROVIDER_ID: ${POSTGRID_PROVIDER_ID:?defina o UUID do provedor}
+
+services:
+  proxy:
+    image: ${POSTGRID_PROXY_IMAGE:?defina a imagem oficial do Nginx aprovada}
+    restart: unless-stopped
+    environment:
+      POSTGRID_HTTPS_HOST: ${POSTGRID_HTTPS_HOST:?defina o nome HTTPS do painel}
+      NGINX_ENVSUBST_FILTER: '^POSTGRID_HTTPS_HOST$$'
+    volumes:
+      - ./infrastructure/deploy/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    secrets: [https_certificate, https_key]
+    ports:
+      - "${POSTGRID_HTTPS_BIND:?defina o IP que recebe HTTPS}:443:443"
+    depends_on:
+      web: { condition: service_healthy, restart: true }
+    networks: [ingress]
+    security_opt: [no-new-privileges:true]
+  web:
+    <<: *panel
+    restart: unless-stopped
+    environment:
+      <<: *panel-env
+      TRUSTED_CLIENT_IP_HEADER: X-Real-IP
+      AGENT_CLIENT_CA: /run/secrets/agent_ca
+      AGENT_CLIENT_CERT: /run/secrets/agent_client_certificate
+      AGENT_CLIENT_KEY: /run/secrets/agent_client_key
+      POSTGRID_AGENT_ENDPOINTS: ${POSTGRID_AGENT_ENDPOINTS:?defina os endpoints privados permitidos}
+      POSTGRID_MAIL_WRITES: ${POSTGRID_MAIL_WRITES:-0}
+    secrets:
+      - { source: runtime_database_url, target: database_url }
+      - auth_secret
+      - agent_ca
+      - agent_client_certificate
+      - agent_client_key
+    command: ["pnpm", "start"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(2500)}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      start_period: 20s
+      interval: 15s
+      timeout: 5s
+      retries: 6
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [ingress, control, integration]
+  postgres:
+    image: ${POSTGRID_POSTGRES_IMAGE:?defina a imagem oficial do PostgreSQL 18 aprovada}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgrid
+      POSTGRES_DB: postgrid
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [postgres_password]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgrid", "-d", "postgrid"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - administration:/var/lib/postgresql
+    networks: [control]
+  migrate:
+    <<: *panel
+    profiles: [setup]
+    environment:
+      POSTGRID_INSTALL_GRANTS: '1'
+    secrets:
+      - { source: admin_database_url, target: database_url }
+    command: ["pnpm", "db:migrate"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [control]
+  bootstrap:
+    <<: *panel
+    profiles: [setup]
+    environment:
+      <<: *panel-env
+      POSTGRID_PROVIDER_NAME: ${POSTGRID_PROVIDER_NAME:-Postgrid}
+    secrets:
+      - { source: admin_database_url, target: database_url }
+      - auth_secret
+      - admin_email
+      - admin_password
+    command: ["pnpm", "db:seed"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [control]
+
+networks:
+  ingress: {}
+  control: { internal: true }
+  integration: {}
+
+volumes:
+  administration: {}
+
+secrets:
+  postgres_password: { file: '${POSTGRID_SECRETS_DIR:?defina o diretório protegido de segredos}/postgres-password' }
+  runtime_database_url: { file: '${POSTGRID_SECRETS_DIR:?defina o diretório protegido de segredos}/runtime-database-url' }
+  admin_database_url: { file: '${POSTGRID_SECRETS_DIR:?defina o diretório protegido de segredos}/admin-database-url' }
+  auth_secret: { file: '${POSTGRID_SECRETS_DIR:?defina o diretório protegido de segredos}/auth-secret' }
+  admin_email: { file: '${POSTGRID_SECRETS_DIR:?defina o diretório protegido de segredos}/bootstrap-email' }
+  admin_password: { file: '${POSTGRID_SECRETS_DIR:?defina o diretório protegido de segredos}/bootstrap-password' }
+  https_certificate: { file: '${POSTGRID_SECRETS_DIR:?defina o diretório protegido de segredos}/https-fullchain.pem' }
+  https_key: { file: '${POSTGRID_SECRETS_DIR:?defina o diretório protegido de segredos}/https-key.pem' }
+  agent_ca: { file: '${POSTGRID_SECRETS_DIR:?defina o diretório protegido de segredos}/agent-ca.pem' }
+  agent_client_certificate: { file: '${POSTGRID_SECRETS_DIR:?defina o diretório protegido de segredos}/agent-client.pem' }
+  agent_client_key: { file: '${POSTGRID_SECRETS_DIR:?defina o diretório protegido de segredos}/agent-client-key.pem' }

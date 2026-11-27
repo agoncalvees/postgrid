@@ -47,3 +47,28 @@ jobs:
           if test -f .local/compose.env; then
             docker compose --env-file .local/compose.env -f compose.yaml -f compose.demo.yaml down -v
           fi
+
+  mail-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm lab:up
+      - run: pnpm lab:test
+      - name: Stop local lab
+        if: always()
+        run: |
+          if test -f .local/lab/compose.env; then
+            pnpm lab:down
+          fi
