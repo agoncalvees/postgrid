@@ -18,9 +18,10 @@ func readMailboxes(ctx context.Context, db *sql.DB, query mailboxQuery) (mailbox
 		LEFT JOIN virtual_users u ON u.domain_id = d.id
 		  AND u.id > ?
 		  AND u.email LIKE ? ESCAPE '!'
+		  AND (? IS NULL OR (u.active = 1) = ?)
 		WHERE d.id = ? AND BINARY d.name = ?
 		ORDER BY u.id LIMIT ?
-	`, query.after, "%"+escapeLike(query.search)+"%", query.scope.ID, query.scope.Name, query.limit+1)
+	`, query.after, "%"+escapeLike(query.search)+"%", query.active, query.active, query.scope.ID, query.scope.Name, query.limit+1)
 	if err != nil {
 		return page, err
 	}

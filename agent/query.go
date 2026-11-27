@@ -18,6 +18,7 @@ type mailboxQuery struct {
 	limit  int
 	after  int32
 	search string
+	active any
 }
 type mailbox struct {
 	ID     int32  `json:"id"`
@@ -52,7 +53,7 @@ func parseMailboxQuery(params url.Values) (mailboxQuery, error) {
 			return query, invalidQuery
 		}
 		switch key {
-		case "domainId", "domainName", "limit", "after", "search":
+		case "domainId", "domainName", "limit", "after", "search", "status":
 		default:
 			return query, invalidQuery
 		}
@@ -71,6 +72,16 @@ func parseMailboxQuery(params url.Values) (mailboxQuery, error) {
 	if params.Has("after") {
 		query.after, err = positiveID(params.Get("after"))
 		if err != nil {
+			return query, invalidQuery
+		}
+	}
+	if params.Has("status") {
+		switch params.Get("status") {
+		case "active":
+			query.active = true
+		case "suspended":
+			query.active = false
+		default:
 			return query, invalidQuery
 		}
 	}
