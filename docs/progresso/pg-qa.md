@@ -31,3 +31,12 @@ Com Docker disponível, executar `pnpm lab:up`, `pnpm lab:test` e `pnpm lab:down
 ## Bloqueios
 
 - Sem Docker no host Mac ARM64, T5 não tem evidência de execução. A suíte foi apenas descoberta pelo Playwright.
+
+## Aditivo · pedidos do pg-frontend
+
+- Base de referência lida sem merge: `git show 2d04d60:apps/web/src/lib/request-feedback.ts` e `git show 086c339:...`; o código e as mensagens ainda não existem no checkout `agente/pg-qa`, mas estão no commit de implementação do frontend `086c339`.
+- Acrescentei testes unitários para 401, 403, 409, 429, 503 e textos de escrita desabilitada/somente leitura; cenários e2e para aviso somente leitura (execução requer `POSTGRID_MAIL_WRITES=0`), sucesso com endereço da caixa, consulta de recibo após 409 e confirmação de senha divergente na ativação.
+- `./node_modules/.bin/vitest run tests/unit/request-feedback.test.ts` em worktree temporária destacada de `086c339`, com apenas teste/configuração copiados — passou, 6 testes. A primeira tentativa com `pnpm exec` nesse worktree falhou ao tentar instalar/recriar `node_modules` sem TTY; usei o binário Vitest já instalado e removi a worktree temporária.
+- `pnpm exec playwright test --list` — passou, 5 testes em 3 arquivos. `pnpm exec playwright test -c playwright.lab.config.ts --list` — passou, 7 testes em 3 arquivos. `git diff --check` passou.
+- A solicitação do frontend acrescentou expectativa de recibo após criação, teste visual do 409 seguido de recibo 404, aviso somente leitura em caixas e aliases, e erro de confirmação divergente no convite. `pnpm exec eslint` nos arquivos alterados passou (aviso informativo de detecção da versão React).
+- Execução real dos e2e ainda depende do build frontend integrado, banco/fixtures e runtime; Docker permanece ausente. Não integrei nem alterei código de aplicação.

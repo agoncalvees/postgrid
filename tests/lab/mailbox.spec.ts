@@ -27,6 +27,7 @@ test('cria e altera caixa pelo painel e confirma estado real no agente', async (
   await dialog.getByRole('button', { name: 'Gerar senha forte' }).click()
   await dialog.getByRole('button', { name: 'Confirmar' }).click()
   await expect(page.getByText('Operação concluída.')).toBeVisible()
+  await expect(page.getByText(`Caixa postal criada: ${address}.`)).toBeVisible()
   await page.getByLabel('Buscar por endereço').fill(address)
   await page.getByRole('button', { name: 'Buscar', exact: true }).click()
   await page.getByRole('button', { name: address }).click()
@@ -50,6 +51,29 @@ test('cria e altera caixa pelo painel e confirma estado real no agente', async (
   await expect(dialog).toHaveCount(0)
   await page.getByRole('combobox', { name: 'Situação' }).selectOption('active')
   await expect(page.getByRole('row').filter({ hasText: address })).toContainText('Ativa')
+})
+
+test('409 de escrita oferece consulta de recibo e explica quando ainda não existe', async ({ page }) => {
+  await signIn(page, 'ADMIN')
+  await page.route('**/api/mailboxes', async route => {
+    if (route.request().method() === 'POST') {
+      await route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ message: 'conflito' }) })
+    } else await route.continue()
+  })
+  await page.route(/\/api\/mail-operations\?/, route => route.fulfill({
+    status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'ausente' }),
+  }))
+
+  await page.goto(`/caixas-postais?${new URLSearchParams({ server, domain: 'aroeira.test' })}`)
+  await page.getByRole('button', { name: 'Criar caixa postal' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Parte local do endereço').fill(`conflict-${randomUUID().slice(0, 8)}`)
+  await dialog.getByLabel('Nova senha').fill('senha-de-teste-valida-123')
+  await dialog.getByRole('button', { name: 'Criar caixa postal' }).click()
+
+  await expect(page.getByRole('alert')).toContainText('Consulte o recibo em vez de repetir a alteração.')
+  await page.getByRole('button', { name: 'Consultar recibo' }).click()
+  await expect(page.getByRole('alert')).toContainText('O recibo ainda não está registrado.')
 })
 
 test('distingue domínio, operador, origem e forma de requisições manipuladas', async ({ browser }) => {
