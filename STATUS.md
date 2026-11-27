@@ -34,3 +34,9 @@ Base `62a68e9`. Branch local `codex/mvp-homologacao`. O host desta sessão é Wi
 - Exercitar falhas dos serviços, sessões IMAP já abertas, endereços com aliases para caixas suspensas e o tratamento de mensagens que já estavam em fila.
 - Exercitar reinicialização, falha e independência do e-mail com o Postgrid desligado. Ensaiar backup, restauração e rollback antes do piloto.
 - Realizar as verificações locais de [HOMOLOGACAO.md](docs/HOMOLOGACAO.md) em 30/11/2026 e obter aprovação para qualquer escrita em ambiente real.
+
+## Orquestração 27/11/2026 (Mac ARM64)
+
+- Git local criado: baseline `cb09c65` em `main`, integração em `integracao/rc`. Plano, DAG, donos de arquivos e regras de continuidade em [orquestracao.md](docs/orquestracao.md).
+- Run Orca `run_3fe77801b35b` com quatro agentes em worktrees próprias: `pg-techlead` (Codex, dispatch `ctx_1601b9629ccd`), `pg-frontend` (Claude, `ctx_ce0cf31db5fe`), `pg-infra` (OpenCode/DeepSeek v4.1 flash, `ctx_4998735b3b56`), `pg-qa` (OpenCode/DeepSeek v4.1 flash, `ctx_5378a5ff2857`).
+- Bloqueio externo: o host não tem runtime Docker. `lab:up`, `lab:test` e a homologação de protocolos (SMTP, IMAP, LMTP, Roundcube) aguardam instalação de OrbStack ou Docker Desktop pelo responsável. Go e pnpm são instalados em espaço de usuário por `pg-infra`.
