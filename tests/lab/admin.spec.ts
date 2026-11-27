@@ -18,7 +18,10 @@ test('master cria empresa, descobre domínios e provisiona gestor com convite', 
   const company = await page.request.post('/api/admin', { headers, data: { action: 'company.create', name: slug, slug } })
   expect(company.status()).toBe(200)
   await page.goto('/empresas')
-  await expect(page.getByRole('table')).toContainText(slug)
+  await page.getByRole('textbox', { name: 'Buscar nesta lista', exact: true }).fill(slug)
+  const companies = page.getByRole('grid', { name: 'Empresas', exact: true })
+  const row = companies.getByRole('row').filter({ has: page.getByRole('rowheader').getByText(slug, { exact: true }) })
+  await expect(row.getByRole('gridcell', { name: slug, exact: true })).toBeVisible()
   const discover = await page.request.post('/api/admin', { headers, data: { action: 'server.discover', serverId } })
   expect((await discover.json()).data.items).toContainEqual({ id: 1, name: 'aroeira.test' })
 
@@ -45,7 +48,8 @@ test('master cria empresa, descobre domínios e provisiona gestor com convite', 
     await guest.getByRole('button', { name: 'Entrar' }).click()
     await expect(guest.getByRole('heading', { name: 'Visão geral' })).toBeVisible()
     await guest.goto('/empresas')
-    await expect(guest.getByRole('table')).toContainText('Aroeira Labs')
-    await expect(guest.getByRole('table')).not.toContainText('Jatobá Studio')
+    const visibleCompanies = guest.getByRole('grid', { name: 'Empresas', exact: true })
+    await expect(visibleCompanies.getByRole('rowheader').getByText('Aroeira Labs', { exact: true })).toBeVisible()
+    await expect(visibleCompanies.getByRole('rowheader').getByText('Jatobá Studio', { exact: true })).toHaveCount(0)
   } finally { await guest.close() }
 })
