@@ -67,9 +67,10 @@ all_commands_exist() {
 }
 
 check 'Linux AMD64' test "$(uname -s):$(uname -m)" = Linux:x86_64
-check 'Debian 13' awk -F= '/^ID=debian$/ { debian=1 } /^VERSION_ID="?13"?$/ { v=1 } END { exit !(debian && v) }' /etc/os-release
+check 'Debian 13 trixie' awk -F= '/^ID="?debian"?$/ { debian=1 } /^VERSION_ID="?13"?$/ { v=1 } /^VERSION_CODENAME="?trixie"?$/ { c=1 } END { exit !(debian && v && c) }' /etc/os-release
 check 'systemd inicializado no host' test -d /run/systemd/system
-check 'ferramentas da distribuição (systemctl, install, sha256sum, openssl, timeout e ss)' all_commands_exist systemctl install sha256sum openssl timeout ss
+check 'pacotes base do instalador (bash, coreutils, mawk, passwd, libc-bin e systemd)' all_commands_exist awk bash chown dirname getent id install mktemp mv od rm rmdir sha256sum systemctl tr uname useradd
+check 'ferramentas de diagnóstico (openssl, timeout e ss)' all_commands_exist openssl timeout ss
 check 'conta dedicada já existente ou disponível para criação' bash -c 'if getent passwd postgrid-agent >/dev/null; then [[ $(id -Gn postgrid-agent) == postgrid-agent ]]; else ! getent group postgrid-agent >/dev/null; fi'
 
 cpu=$(getconf _NPROCESSORS_ONLN 2>/dev/null || true)

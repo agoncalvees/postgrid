@@ -42,14 +42,15 @@ Done in 17.8s using pnpm v11.10.0
 - Transferência de OpenCode/DeepSeek para Codex: revisei as alterações não commitadas recebidas em Compose, Dockerfiles e scripts locais; mantive os pins e diagnósticos corretos e não encontrei defeitos que exigissem correção. Registrei as evidências da revisão abaixo.
 - T1 parcial: manifests remotos confirmam linux/amd64 e linux/arm64 para todas as imagens externas; builds Go cruzados, `go vet`, `go test`, validação JavaScript e sintaxe shell passaram.
 - `infrastructure/local/lab.mjs` informa em pt-BR como instalar/iniciar runtime ausente e executa o preflight antes de preparar o laboratório; os novos scripts cobrem pré-requisitos locais e manifests multi-arquitetura.
+- T1 item 2: instalador limitado a Debian 13 trixie AMD64, verifica dependências antes de alterações, mantém configuração existente root:root/0600, rejeita destinos inesperados e salva binário/unidade anteriores para rollback; unidade preserva leitura Maildir apenas read-only e reforça o isolamento de `/proc`.
 
 ## Em andamento
 
-- T1: revisão dos scripts de deploy e validação em runtime do laboratório permanecem pendentes; o host não tem Docker.
+- T1: documentação do procedimento de laboratório e runbooks de backup/restauração/rollback pendentes; não há runtime Docker no host.
 
 ## Próximo passo
 
-- Revisar `infrastructure/deploy/*` e executar o laboratório quando houver runtime Docker local disponível.
+- Documentar a instalação do laboratório no Mac/Debian e completar os runbooks do PostgreSQL administrativo e do MariaDB legado.
 
 ## Bloqueios
 
@@ -62,6 +63,7 @@ Done in 17.8s using pnpm v11.10.0
 - `node infrastructure/local/preflight-lab.mjs`: Node 24.22.3, pnpm 11.10.0, cURL SMTP/IMAPS e portas livres; bloqueios reportados para Docker, Engine e Compose v2.
 - Em `agent/`: `GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build ./...`; equivalente para `arm64`; `go vet ./...`; `go test ./...` — sucesso (`ok postgrid/agent (cached)`).
 - `bash -n` em todos os `*.sh`/`*.bash`; `node --check` nos três scripts locais; `git diff --check` — sucesso.
+- `bash -n infrastructure/deploy/*.sh`: sucesso. `shellcheck` e `systemd-analyze` não estão instalados/disponíveis no macOS; as verificações desses binários ficam pendentes no Debian 13.
 
 ## Pedidos
 
