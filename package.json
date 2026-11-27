@@ -1,0 +1,30 @@
+{
+  "name": "postgrid",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.10.0",
+  "engines": {
+    "node": ">=24.14"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @postgrid/web dev",
+    "build": "pnpm --filter @postgrid/web build",
+    "start": "pnpm --filter @postgrid/web start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit && pnpm --filter @postgrid/web typecheck",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "db:generate": "pnpm --filter @postgrid/database generate",
+    "db:migrate": "pnpm --filter @postgrid/database migrate",
+    "db:seed": "pnpm --filter @postgrid/web seed",
+    "local:init": "node infrastructure/local/init.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "@types/node": "^24",
+    "eslint": "^9",
+    "eslint-config-next": "^16",
+    "typescript": "~5.9.3",
+    "vitest": "^4"
+  }
+}

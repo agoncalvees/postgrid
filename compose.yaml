@@ -1,0 +1,70 @@
+name: postgrid
+services:
+  web:
+    image: postgrid-web:local
+    build:
+      context: .
+      dockerfile: infrastructure/web.Dockerfile
+    environment:
+      DATABASE_URL: postgresql://postgrid_app:${POSTGRES_APP_PASSWORD:?configure local environment}@postgres:5432/postgrid
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?configure local environment}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      POSTGRID_PROVIDER_ID: ${POSTGRID_PROVIDER_ID:?configure local environment}
+      TRUSTED_CLIENT_IP_HEADER: ${TRUSTED_CLIENT_IP_HEADER:-}
+      AGENT_CLIENT_CA: /run/secrets/ca
+      AGENT_CLIENT_CERT: /run/secrets/panel_certificate
+      AGENT_CLIENT_KEY: /run/secrets/panel_key
+    secrets: [ca, panel_certificate, panel_key]
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [control, integration]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: postgrid
+      POSTGRES_DB: postgrid
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?configure local environment}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?configure local environment}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgrid -d postgrid"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - administration:/var/lib/postgresql
+      - ./infrastructure/postgres:/docker-entrypoint-initdb.d:ro
+    networks: [control]
+  migrate:
+    image: postgrid-web:local
+    profiles: [setup]
+    environment:
+      DATABASE_URL: postgresql://postgrid:${POSTGRES_PASSWORD:?configure local environment}@postgres:5432/postgrid
+      POSTGRID_INSTALL_GRANTS: '1'
+    command: ["pnpm", "db:migrate"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [control]
+  bootstrap:
+    image: postgrid-web:local
+    profiles: [setup]
+    command: ["pnpm", "db:seed"]
+    environment:
+      DATABASE_URL: postgresql://postgrid:${POSTGRES_PASSWORD:?configure local environment}@postgres:5432/postgrid
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?configure local environment}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      POSTGRID_PROVIDER_ID: ${POSTGRID_PROVIDER_ID:?configure local environment}
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [control]
+networks:
+  control: { internal: true }
+  integration: {}
+volumes:
+  administration: {}
+secrets:
+  ca: { file: .local/ca.pem }
+  panel_certificate: { file: .local/panel.pem }
+  panel_key: { file: .local/panel.key }

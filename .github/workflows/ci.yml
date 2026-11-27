@@ -1,0 +1,49 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: pnpm
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.25.x"
+          cache-dependency-path: agent/go.sum
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: go vet ./... && go test -race ./...
+        working-directory: agent
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm local:init
+      - name: Start databases and initialize fixtures
+        run: |
+          docker compose --env-file .local/compose.env -f compose.yaml -f compose.demo.yaml build
+          docker compose --env-file .local/compose.env -f compose.yaml -f compose.demo.yaml run --rm migrate
+          docker compose --env-file .local/compose.env -f compose.yaml -f compose.demo.yaml run --rm seed
+          docker compose --env-file .local/compose.env -f compose.yaml -f compose.demo.yaml up -d --wait
+          curl --retry 20 --retry-connrefused --retry-delay 2 -fsS http://localhost:3000/entrar >/dev/null
+      - name: Run browser tests against real services
+        run: node --env-file=.local/compose.env node_modules/@playwright/test/cli.js test
+      - name: Stop fixture services
+        if: always()
+        run: |
+          if test -f .local/compose.env; then
+            docker compose --env-file .local/compose.env -f compose.yaml -f compose.demo.yaml down -v
+          fi
