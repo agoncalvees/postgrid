@@ -16,6 +16,7 @@ describe('mailbox writes', () => {
     expect(writeAvailability('operator', null, true)).toBe('role_denied')
     expect(writeAvailability('master', null, true, true)).toBe('agent_read_only')
     expect(writeAvailability('master', null, true, false, true)).toBe('agent_unavailable')
+    expect(writeAvailability(null, ['owned-company'], true, true)).toBe('agent_read_only')
     expect(writeAvailability('master', null, true)).toBe('enabled')
   })
 

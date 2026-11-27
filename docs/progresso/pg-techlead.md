@@ -40,18 +40,23 @@
 
 ### Próximo passo
 
-- Integrar o commit desta etapa e adaptar `request-feedback.ts` e a visão geral do frontend para consumirem os códigos e o resumo operacional tipados.
-- Integrar QA e infra após revisão; rodar novamente toda a suíte no RC.
+- Integrar o commit desta etapa e validar o resumo operacional no RC.
+- Integrar as etapas revisadas de QA e infra após validar a suíte completa no candidato.
 
-### Em andamento / próximo passo
+### Consumo pelo painel e escopo de saúde
 
-- Aguardar commits dos agentes paralelos; revisar diffs e integrar em `integracao/rc` quando disponíveis, sem tocar em `main`.
-- Executar Playwright e2e após disponibilização das fixtures locais e, para T7, repetir a suíte completa na branch de integração.
+- O frontend propôs consumo dos códigos HTTP tipados e dos dados operacionais. A visão geral agrega saúde apenas dos servidores que hospedam domínios no escopo do gestor; seus identificadores e nomes continuam restritos a master/operator. O estado de escrita também considera agente somente leitura/indisponível visível nesse escopo.
+- Teste unitário cobre a política de disponibilidade do gestor com servidor em modo somente leitura.
 
 ### Bloqueios
 
-- T7 depende de commits dos demais agentes e de ambiente local de e2e configurado. Nenhum desses insumos estava disponível nesta auditoria.
+- `pnpm e2e` não pôde ser concluído neste Mac: os testes autenticados requerem credenciais/fixtures locais, e o teste HTTP sem sessão não alcança `localhost:3000` (`ECONNREFUSED`).
+- `shellcheck` e `systemd-analyze` não estão instalados no macOS; Docker não está disponível para ensaio de restauração. Infra registrou esses itens como pendências do Debian 13/ambiente com Docker.
 
 ### Pedidos
 
 - Sem pedidos ao backend registrados pelos demais agentes até esta etapa.
+
+### Evidências da revisão de escopo
+
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build && (cd agent && go vet ./... && go test ./...) && git diff --check` — passou nesta worktree após limitar a consulta de saúde ao conjunto de servidores que contém domínios do gestor.
