@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { connect as tlsConnect } from 'node:tls'
 import { expect, test } from '@playwright/test'
 
 const origin = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
@@ -23,6 +24,34 @@ function curl(args: string[], login: string, password: string) {
 
 function list(mailbox: string, password: string) {
   return curl([`imaps://localhost:${imap}/`], mailbox, password).status === 0
+}
+
+async function openImapSession(mailbox: string, password: string) {
+  const socket = tlsConnect({ host: 'localhost', port: Number(imap), ca: readFileSync(ca), servername: 'localhost' })
+  let buffered = ''
+  const readUntil = (pattern: RegExp) => new Promise<string>((resolve, reject) => {
+    const timer = setTimeout(() => { cleanup(); reject(new Error('IMAP não respondeu no prazo.')) }, 5000)
+    const onData = (chunk: Buffer) => {
+      buffered += chunk.toString('utf8')
+      if (pattern.test(buffered)) { const result = buffered; buffered = ''; cleanup(); resolve(result) }
+    }
+    const onError = (error: Error) => { cleanup(); reject(error) }
+    const cleanup = () => { clearTimeout(timer); socket.off('data', onData); socket.off('error', onError) }
+    socket.on('data', onData)
+    socket.once('error', onError)
+  })
+  await new Promise<void>((resolve, reject) => {
+    socket.once('secureConnect', resolve)
+    socket.once('error', reject)
+  })
+  await readUntil(/^\* OK/m)
+  const command = async (tag: string, value: string, expected: RegExp) => {
+    socket.write(`${tag} ${value}\r\n`)
+    return readUntil(expected)
+  }
+  const login = await command('a', `LOGIN "${mailbox}" "${password}"`, /^a OK/m)
+  expect(login).toMatch(/^a OK/m)
+  return { socket, command }
 }
 
 test('painel cria uma caixa que autentica no IMAP e Roundcube e recebe por um alias', async ({ page }) => {
@@ -56,7 +85,28 @@ test('painel cria uma caixa que autentica no IMAP e Roundcube e recebe por um al
   const alias = await page.request.post('/api/aliases', { headers: { origin }, data: {
     server, domain, operation: randomUUID(), action: 'alias.create', source: address.split('@')[0], destination: local,
   } })
-  expect((await alias.json()).status).toBe('applied')
+  const aliasReceipt = await alias.json()
+  expect(aliasReceipt.status).toBe('applied')
+  const aliasPage = await page.request.get(`/api/aliases?${new URLSearchParams({ server, domain, search: address })}`)
+  const aliasId = ((await aliasPage.json()).items as { id: number; source: string; destination: string }[])
+    .find(item => item.source === address)?.id
+  expect(aliasId).toBeTruthy()
+  const update = await page.request.post('/api/aliases', { headers: { origin }, data: {
+    server, domain, operation: randomUUID(), action: 'alias.update', aliasId,
+    source: address.split('@')[0], destination: local,
+    previousSource: address, previousDestination: `${local}@${domain}`,
+  } })
+  expect((await update.json()).status).toBe('applied')
+  const cycle = await page.request.post('/api/aliases', { headers: { origin }, data: {
+    server, domain, operation: randomUUID(), action: 'alias.update', aliasId,
+    source: address.split('@')[0], destination: address.split('@')[0],
+    previousSource: address, previousDestination: `${local}@${domain}`,
+  } })
+  expect((await cycle.json()).status).toBe('rejected')
+  const invalidAddress = await page.request.post('/api/aliases', { headers: { origin }, data: {
+    server, domain, operation: randomUUID(), action: 'alias.create', source: 'Bad Address', destination: local,
+  } })
+  expect(invalidAddress.status()).toBe(400)
   const temp = mkdtempSync(join(tmpdir(), 'postgrid-mail-'))
   const buffer = join(temp, 'message.eml')
   try {
@@ -85,17 +135,63 @@ test('painel cria uma caixa que autentica no IMAP e Roundcube e recebe por um al
     const detail = await page.request.get(`/api/mailboxes?${new URLSearchParams({ server, domain, search: mailbox })}`)
     const mailboxId = (await detail.json()).items[0].id
     const reset = '0123456789abcdef' + randomUUID().replaceAll('-', '')
-    for (const [action, fields, expected] of [
-      ['mailbox.password', { password: reset }, true], ['mailbox.suspend', {}, false], ['mailbox.reactivate', {}, true],
-    ] as const) {
+    const passwordUpdate = await page.request.post('/api/mailboxes', { headers: { origin }, data: {
+      server, domain, mailboxId, operation: randomUUID(), action: 'mailbox.password', password: reset,
+    } })
+    expect((await passwordUpdate.json()).status).toBe('applied')
+    expect(list(mailbox, reset)).toBe(true)
+    expect(list(mailbox, password)).toBe(false)
+
+    const established = await openImapSession(mailbox, reset)
+    const suspend = await page.request.post('/api/mailboxes', { headers: { origin }, data: {
+      server, domain, mailboxId, operation: randomUUID(), action: 'mailbox.suspend',
+    } })
+    expect((await suspend.json()).status).toBe('applied')
+    expect(await established.command('b', 'NOOP', /^b OK|^b BAD|^b NO/m)).toMatch(/^b OK/m)
+    established.socket.end()
+    expect(list(mailbox, reset)).toBe(false)
+    expect(list(mailbox, password)).toBe(false)
+
+    for (const [action, expected] of [['mailbox.reactivate', true]] as const) {
       const response = await page.request.post('/api/mailboxes', { headers: { origin }, data: {
-        server, domain, mailboxId, operation: randomUUID(), action, ...fields,
+        server, domain, mailboxId, operation: randomUUID(), action,
       } })
       expect((await response.json()).status).toBe('applied')
       expect(list(mailbox, reset)).toBe(expected)
       expect(list(mailbox, password)).toBe(false)
     }
+    const remove = await page.request.post('/api/aliases', { headers: { origin }, data: {
+      server, domain, operation: randomUUID(), action: 'alias.remove', aliasId,
+      previousSource: address, previousDestination: `${local}@${domain}`,
+    } })
+    expect((await remove.json()).status).toBe('applied')
   } finally {
     try { unlinkSync(buffer) } finally { rmdirSync(temp) }
+  }
+})
+
+test('SMTP e IMAP continuam funcionando com painel e agente Postgrid parados', async () => {
+  test.setTimeout(60_000)
+  const senderPassword = process.env.LAB_MAIL_CONTACT_PASSWORD
+  if (!senderPassword) throw new Error('Inicie o laboratório de e-mail completo.')
+  const compose = ['compose', '--env-file', '.local/lab/compose.env', '-f', 'compose.yaml', '-f', 'compose.demo.yaml', '-f', 'compose.lab.yaml']
+  const stopped = spawnSync('docker', [...compose, 'stop', 'web', 'agent'], { encoding: 'utf8' })
+  expect(stopped.status, stopped.stderr).toBe(0)
+  try {
+    const subject = `Postgrid-off-${randomUUID()}`
+    const temp = mkdtempSync(join(tmpdir(), 'postgrid-mail-off-'))
+    const buffer = join(temp, 'message.eml')
+    try {
+      writeFileSync(buffer, `From: ${sender}\r\nTo: ${sender}\r\nSubject: ${subject}\r\n\r\nDelivery with Postgrid stopped.\r\n`, { mode: 0o600 })
+      expect(curl(['--ssl-reqd', `smtp://localhost:${smtp}`, '--mail-from', sender, '--mail-rcpt', sender, '--upload-file', buffer],
+        sender, senderPassword).status).toBe(0)
+      await expect.poll(() => curl([`imaps://localhost:${imap}/INBOX`, '--request', `SEARCH HEADER Subject "${subject}"`],
+        sender, senderPassword).stdout).toMatch(/\* SEARCH\s+\d/)
+    } finally {
+      try { unlinkSync(buffer) } finally { rmdirSync(temp) }
+    }
+  } finally {
+    const started = spawnSync('docker', [...compose, 'start', 'agent', 'web'], { encoding: 'utf8' })
+    expect(started.status, started.stderr).toBe(0)
   }
 })
