@@ -1,8 +1,9 @@
 'use client'
-import { Building2, Globe2, HardDrive, History, Link2, LayoutDashboard, LogOut, Mail, Server, Settings2 } from 'lucide-react'
+import { Building2, Globe2, HardDrive, History, Link2, LayoutDashboard, Lock, LogOut, Mail, PenLine, Server, Settings2 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
+import { feedback } from '@/i18n/feedback'
 import { messages } from '@/i18n/pt-BR'
 import { authClient } from '@/lib/auth-client'
 import { Brand } from './brand'
@@ -22,7 +23,7 @@ const links = {
 type NavItem = (typeof links)[keyof typeof links]
 
 export function Shell({ identity, children }: {
-  identity: { name: string; provider: string; role: 'master' | 'operator' | null }; children: ReactNode
+  identity: { name: string; provider: string; role: 'master' | 'operator' | null; companies: number | null; writable: boolean }; children: ReactNode
 }) {
   const pathname = usePathname()
   const [signingOut, setSigningOut] = useState(false)
@@ -46,7 +47,9 @@ export function Shell({ identity, children }: {
     setSigningOut(false)
   }
 
+  const WriteIcon = identity.writable ? PenLine : Lock
   return <div className="shell">
+    <a className="skip-link" href="#conteudo">{feedback.skip}</a>
     <aside className="sidebar">
       <Link href="/" className="sidebar-brand"><Brand /></Link>
       <div className="installation"><span>{shell.installation}</span><strong>{identity.provider}</strong></div>
@@ -70,8 +73,16 @@ export function Shell({ identity, children }: {
       {failed && <p className="sidebar-error" role="alert">{messages.api.unavailable}</p>}
     </aside>
     <div className="workspace">
-      <div className="topbar"><span>{brand}</span><span aria-hidden="true">/</span><strong>{current?.label}</strong></div>
-      <main className="main">{children}</main>
+      <div className="topbar"><span>{brand}</span><span aria-hidden="true">/</span><strong>{current?.label}</strong>
+        <div className="topbar-context">
+          <span className="chip" title={feedback.scope.label}><Building2 size={14} aria-hidden="true" />
+            <span className="sr-only">{feedback.scope.label}: </span>
+            {identity.companies === null ? feedback.scope.all : feedback.scope.some(identity.companies)}</span>
+          <span className="chip" data-tone={identity.writable ? 'write' : 'read'}><WriteIcon size={14} aria-hidden="true" />
+            {identity.writable ? feedback.writes.enabled : feedback.writes.disabled}</span>
+        </div>
+      </div>
+      <main className="main" id="conteudo" tabIndex={-1}>{children}</main>
     </div>
   </div>
 }

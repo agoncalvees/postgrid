@@ -22,8 +22,8 @@ const key = (item: Choice) => `${item.serverId}/${item.name}`
 const { labels } = messages
 const count = new Intl.NumberFormat('pt-BR')
 
-export function Aliases({ domains, writable }: { domains: Choice[]; writable: boolean }) {
-  const [scope, setScope] = useState(domains[0] ? key(domains[0]) : '')
+export function Aliases({ domains, writable, initial }: { domains: Choice[]; writable: boolean; initial?: string }) {
+  const [scope, setScope] = useState(initial && domains.some(item => key(item) === initial) ? initial : domains[0] ? key(domains[0]) : '')
   const [trail, setTrail] = useState<number[]>([])
   const [draft, setDraft] = useState('')
   const [search, setSearch] = useState('')
