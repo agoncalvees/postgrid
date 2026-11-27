@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canWriteMail } from '../../apps/web/src/server/mail-policy'
+import { canWriteMail, writeAvailability } from '../../apps/web/src/server/mail-policy'
 import { mailPassword, mailboxMutation } from '../../packages/contracts/src'
 
 describe('mailbox writes', () => {
@@ -9,6 +9,14 @@ describe('mailbox writes', () => {
     expect(canWriteMail(null, [], true)).toBe(false)
     expect(canWriteMail('master', null, true)).toBe(true)
     expect(canWriteMail(null, ['owned'], true)).toBe(true)
+  })
+
+  it('distinguishes installation, role and agent write availability', () => {
+    expect(writeAvailability('master', null, false)).toBe('installation_disabled')
+    expect(writeAvailability('operator', null, true)).toBe('role_denied')
+    expect(writeAvailability('master', null, true, true)).toBe('agent_read_only')
+    expect(writeAvailability('master', null, true, false, true)).toBe('agent_unavailable')
+    expect(writeAvailability('master', null, true)).toBe('enabled')
   })
 
   it('validates UTF-8 bytes, NUL and malformed surrogate input', () => {

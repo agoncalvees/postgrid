@@ -44,12 +44,37 @@ export const aliasMutation = z.discriminatedUnion('action', [
 export const aliasItem = z.strictObject({ id: resourceId, source: aliasValue, destination: aliasValue })
 export const aliasPage = z.strictObject({ items: z.array(aliasItem).max(100), next: resourceId.nullable() })
 export const mailMutation = z.union([mailboxMutation, aliasMutation])
-export const writeCode = z.enum(['address_conflict', 'scope_missing', 'mailbox_missing', 'agent_rejected', 'invalid_destination', 'alias_cycle', 'alias_missing', 'graph_limit', 'stale_alias'])
+export const writeCode = z.enum(['address_conflict', 'scope_missing', 'mailbox_missing', 'agent_rejected', 'writes_disabled', 'invalid_destination', 'alias_cycle', 'alias_missing', 'graph_limit', 'stale_alias'])
 export const agentOperationReceipt = z.discriminatedUnion('status', [
   z.strictObject({ operation: operationId, status: z.literal('applied'), code: z.null(), resourceId }),
   z.strictObject({ operation: operationId, status: z.literal('rejected'), code: writeCode, resourceId: z.null() }),
 ])
 export const panelOperationReceipt = z.union([
   agentOperationReceipt,
-  z.strictObject({ operation: operationId, status: z.enum(['pending', 'indeterminate']), code: z.null(), resourceId: z.null() }),
+  z.strictObject({ operation: operationId, status: z.literal('pending'), code: z.null(), resourceId: z.null() }),
+  z.strictObject({ operation: operationId, status: z.literal('indeterminate'), code: z.literal('agent_unavailable').nullable(), resourceId: z.null() }),
 ])
+
+export const apiErrorCode = z.enum([
+  'session_expired', 'forbidden', 'writes_disabled', 'scope_missing', 'operation_used', 'conflict', 'expired',
+  'rate_limited', 'invalid_request', 'agent_unavailable', 'inventory_unavailable', 'internal_error',
+])
+export const apiError = z.strictObject({ code: apiErrorCode, message: z.string().min(1).max(240) })
+export const apiErrorStatus: Record<z.output<typeof apiErrorCode>, number> = {
+  session_expired: 401, forbidden: 403, writes_disabled: 403, scope_missing: 404,
+  operation_used: 409, conflict: 409, expired: 410, rate_limited: 429, invalid_request: 400,
+  agent_unavailable: 503, inventory_unavailable: 503, internal_error: 500,
+}
+
+export const overviewWriteState = z.enum(['enabled', 'installation_disabled', 'role_denied', 'agent_read_only', 'agent_unavailable'])
+export const overviewHealth = z.enum(['ok', 'read_only', 'unavailable', 'unknown'])
+export const overviewSummary = z.strictObject({
+  writes: overviewWriteState,
+  scope: z.strictObject({ companies: z.union([z.literal('all'), z.number().int().nonnegative()]) }),
+  servers: z.array(z.strictObject({
+    id: z.uuid(), name: z.string().min(1).max(200), domains: z.number().int().nonnegative(),
+    health: overviewHealth, checkedAt: z.iso.datetime().nullable(),
+  })).max(500),
+  domains: z.number().int().nonnegative(),
+  lastAudit: z.strictObject({ at: z.iso.datetime(), outcome: z.string().min(1).max(80) }).nullable(),
+})

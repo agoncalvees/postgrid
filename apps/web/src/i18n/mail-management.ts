@@ -44,6 +44,7 @@ export const mailManagement = {
     scope_missing: 'O domínio não está disponível no agente.',
     mailbox_missing: 'A conta não está disponível neste domínio.',
     agent_rejected: 'O agente recusou a alteração. Confira se a escrita está habilitada no servidor.',
+    writes_disabled: 'A escrita está desabilitada no agente deste servidor. Nada foi alterado.',
     invalid_destination: 'O destino não é permitido neste domínio.',
     alias_cycle: 'A alteração criaria um ciclo de aliases.',
     alias_missing: 'O alias não está disponível neste domínio.',
