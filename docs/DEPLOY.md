@@ -101,6 +101,8 @@ sudo bash infrastructure/deploy/install-agent.sh --confirm-install \
 
 Preencha `/etc/postgrid-agent/agent.env` com o IP privado e porta de `AGENT_LISTEN`, o pin do painel e `MAIL_DOMAIN_SCOPES` no formato `id:nome,id:nome`. Use IDs e nomes obtidos por pessoa autorizada no servidor correspondente. Liste até 512 pares únicos. Instale os arquivos a seguir como `root:root`, modo `0600`, em `/etc/postgrid-agent/secrets/`.
 
+O unit executa como `postgrid-agent`, sem privilégios e sem acesso de escrita ao Maildir. A leitura de snapshots de armazenamento é opcional e fica desabilitada quando `AGENT_MAIL_ROOT` não está definido. Para habilitá-la, configure `/var/vmail` como raiz e conceda ao usuário `postgrid-agent` somente leitura e travessia necessárias por ACL revisada pela equipe de e-mail; a unidade monta esse caminho como somente leitura. Não acrescente essa conta a um grupo que possa alterar mensagens ou diretórios.
+
 | Arquivo | Conteúdo |
 | --- | --- |
 | `panel-ca.pem` | CA que valida o cliente mTLS do painel |

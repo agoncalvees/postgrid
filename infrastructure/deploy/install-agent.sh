@@ -116,7 +116,7 @@ systemctl daemon-reload
 printf '%s\n' 'Agente instalado. Revise configuração, credenciais, escopos e firewall antes de iniciar a unidade.'
 if [[ -f $rollback_dir/postgrid-agent.previous && -f $rollback_dir/postgrid-agent.service.previous ]]; then
     printf '%s\n' 'Rollback imediato do pacote anterior:'
-    printf '  install -o root -g root -m 0755 %q %q\n' "$rollback_dir/postgrid-agent.previous" "$binary_dir/postgrid-agent"
-    printf '  install -o root -g root -m 0644 %q %q\n' "$rollback_dir/postgrid-agent.service.previous" "$unit_dir/postgrid-agent.service"
-    printf '%s\n' '  systemctl daemon-reload' '  systemctl restart postgrid-agent.service'
+    printf '  sudo install -o root -g root -m 0755 %q %q\n' "$rollback_dir/postgrid-agent.previous" "$binary_dir/postgrid-agent"
+    printf '  sudo install -o root -g root -m 0644 %q %q\n' "$rollback_dir/postgrid-agent.service.previous" "$unit_dir/postgrid-agent.service"
+    printf '%s\n' '  sudo systemctl daemon-reload' '  if sudo systemctl is-active --quiet postgrid-agent.service; then sudo systemctl restart postgrid-agent.service; fi'
 fi
