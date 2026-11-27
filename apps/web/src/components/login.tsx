@@ -52,7 +52,7 @@ export function Login() {
   return <>
     <header className="page-heading"><h1>{factor ? t.codeTitle : t.title}</h1><p>{factor ? t.codeDescription : t.description}</p></header>
     {factor ? <form className="field-stack" onSubmit={verify}>
-      <label>{factor === 'totp' ? t.code : t.backup}<Input value={code} onChange={event => setCode(event.target.value)}
+      <label>{factor === 'totp' ? t.code : t.backup}<Input key={factor} autoFocus value={code} onChange={event => setCode(event.target.value)}
         inputMode={factor === 'totp' ? 'numeric' : 'text'} autoComplete="one-time-code" required maxLength={factor === 'totp' ? 6 : 32} /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
       <Button type="submit" disabled={busy}>{t.verify}<ArrowRight size={16} /></Button>
