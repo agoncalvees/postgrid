@@ -40,3 +40,12 @@ Com Docker disponível, executar `pnpm lab:up`, `pnpm lab:test` e `pnpm lab:down
 - `pnpm exec playwright test --list` — passou, 5 testes em 3 arquivos. `pnpm exec playwright test -c playwright.lab.config.ts --list` — passou, 7 testes em 3 arquivos. `git diff --check` passou.
 - A solicitação do frontend acrescentou expectativa de recibo após criação, teste visual do 409 seguido de recibo 404, aviso somente leitura em caixas e aliases, e erro de confirmação divergente no convite. `pnpm exec eslint` nos arquivos alterados passou (aviso informativo de detecção da versão React).
 - Execução real dos e2e ainda depende do build frontend integrado, banco/fixtures e runtime; Docker permanece ausente. Não integrei nem alterei código de aplicação.
+
+## Redesign · continuidade do QA do piloto 27/11/2026
+
+- Retomada da worktree `pg-redesign-evidencia` após o limite do worker Codex. Branch dedicada `pg-redesign-qa` criada a partir do commit integrado `5d00483`; nenhuma alteração em `integracao/rc`, `redesign/untitled-ui` ou código do produto.
+- Roteiro `../pg-infra/.local/redesign-evidence/qa/validar-piloto.mjs` executado contra `pg-redesign` (`redesign/untitled-ui` com os ajustes não commitados do arquiteto), build das 18:39, porta 3115, banco fictício `postgrid_redesign_15128a9e51ca`. Oito etapas passaram, sem ocorrências de console, página, rede ou HTTP. Evidência: `execucao-mwzirp7j-747fe4/resultado.json` e capturas 1440/390.
+- Causa da falha anterior no cadastro: o componente oficial `Label` inclui `*` no nome acessível dos campos obrigatórios. O roteiro passou a casar por prefixo (`/^Nome\b/`, `/^Identificador\b/`, `/^E-mail\b/`, `/^Senha inicial/`). Ajuste de seletor do teste, sem defeito de produto.
+- `tests/e2e/inventory.spec.ts` e `tests/lab/admin.spec.ts` passaram a usar `grid`, `rowheader` e `gridcell` da tabela oficial em Empresas; commit `0c89bb7`. O patch também está em `../pg-infra/.local/redesign-evidence/qa/seletores-empresas.patch`, validado com `git apply --check` na worktree integrada antes do commit.
+- Validação nesta branch: `pnpm typecheck`, `pnpm lint` (0 erros, 7 avisos `<img>` em componentes oficiais), `pnpm test` (36/36), `pnpm build`, `pnpm exec playwright test --list` (5 testes), `go vet ./...` e `go test ./...`. Não havia Go no `PATH` do shell; usei `/Users/arthurgoncalves/.local/go/bin/go`.
+- Pendência: o gate visual e a aprovação das mudanças continuam com o responsável; a execução e2e autenticada dos specs ajustados depende das credenciais e do banco de fixture completos.
