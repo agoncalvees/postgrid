@@ -1,0 +1,230 @@
+name: postgrid-lab
+
+x-lab-database-build: &database-build
+  image: postgrid-lab-mariadb:11.8.6
+  build:
+    context: .
+    dockerfile: infrastructure/mariadb/lab.Dockerfile
+
+x-mail: &mail
+  image: postgrid-lab-mail:debian13
+  build:
+    context: .
+    dockerfile: infrastructure/local/mail/Dockerfile
+  init: true
+  secrets: [lab_mail_certificate, lab_mail_key]
+  security_opt: [no-new-privileges:true]
+  healthcheck:
+    test:
+      - CMD-SHELL
+      - >-
+        postfix status >/dev/null 2>&1
+        && test -S /var/spool/postfix/private/auth
+        && test -S /var/spool/postfix/private/dovecot-lmtp
+        && bash -c 'true </dev/tcp/127.0.0.1/993'
+    interval: 3s
+    timeout: 3s
+    retries: 30
+
+x-roundcube: &roundcube
+  image: roundcube/roundcubemail:1.6.20-apache
+  security_opt: [no-new-privileges:true]
+  healthcheck:
+    test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/') === false ? 1 : 0);"]
+    interval: 4s
+    timeout: 3s
+    retries: 30
+
+services:
+  web:
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 4s
+      timeout: 5s
+      retries: 25
+    environment:
+      POSTGRID_MAIL_WRITES: "1"
+      POSTGRID_AGENT_ENDPOINTS: https://agent:8443,https://agent2:8443
+
+  mariadb:
+    <<: *database-build
+    environment:
+      POSTGRID_LAB: "1"
+      LAB_SERVER: a
+      MAIL_WRITER_PASSWORD: ${MAIL_WRITER_PASSWORD:?prepare o laboratório}
+      LAB_POSTFIX_PASSWORD: ${LAB_POSTFIX_PASSWORD:?prepare o laboratório}
+      LAB_DOVECOT_PASSWORD: ${LAB_DOVECOT_PASSWORD:?prepare o laboratório}
+      LAB_MAIL_CONTACT_PASSWORD: ${LAB_MAIL_CONTACT_PASSWORD:?prepare o laboratório}
+      LAB_MAIL_SHA512_PASSWORD: ${LAB_MAIL_SHA512_PASSWORD:?prepare o laboratório}
+      LAB_MAIL_CRYPT_PASSWORD: ${LAB_MAIL_CRYPT_PASSWORD:?prepare o laboratório}
+    volumes:
+      - ./infrastructure/agent-sql/write-plane.sql:/opt/postgrid/write-plane.sql:ro
+
+  mariadb2:
+    <<: *database-build
+    environment:
+      POSTGRID_LAB: "1"
+      LAB_SERVER: b
+      MARIADB_ROOT_PASSWORD: ${MARIADB2_ROOT_PASSWORD:?prepare o laboratório}
+      MAIL_READER_PASSWORD: ${MAIL_READER2_PASSWORD:?prepare o laboratório}
+      MAIL_WRITER_PASSWORD: ${MAIL_WRITER2_PASSWORD:?prepare o laboratório}
+      LAB_POSTFIX_PASSWORD: ${LAB_POSTFIX2_PASSWORD:?prepare o laboratório}
+      LAB_DOVECOT_PASSWORD: ${LAB_DOVECOT2_PASSWORD:?prepare o laboratório}
+      LAB_MAIL_CONTACT_PASSWORD: ${LAB_MAIL_SECOND_PASSWORD:?prepare o laboratório}
+    volumes:
+      - legacy-secondary:/var/lib/mysql
+      - ./infrastructure/mariadb/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./infrastructure/local/mail/fixtures-b.sql:/docker-entrypoint-initdb.d/02-fixtures.sql:ro
+      - ./infrastructure/mariadb/03-reader.sh:/docker-entrypoint-initdb.d/03-reader.sh:ro
+      - ./infrastructure/mariadb/04-lab.sh:/docker-entrypoint-initdb.d/04-lab.sh:ro
+      - ./infrastructure/agent-sql/write-plane.sql:/opt/postgrid/write-plane.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [mail-data-secondary]
+
+  agent:
+    image: postgrid-agent:lab
+    environment:
+      MAIL_WRITE_ENABLED: "1"
+      MAIL_WRITE_DSN_FILE: /run/secrets/mail_writer_dsn
+      AGENT_MAIL_ROOT: /var/vmail
+      AGENT_STORAGE_INTERVAL: 10s
+    secrets: [mail_writer_dsn]
+    volumes:
+      - maildir:/var/vmail:ro
+
+  agent2:
+    image: postgrid-agent:lab
+    build:
+      context: .
+      dockerfile: infrastructure/agent.Dockerfile
+    environment:
+      MAIL_DSN_FILE: /run/secrets/mail2_dsn
+      MAIL_DOMAIN_SCOPES: "1:oficinas.aroeira.test,2:operacao.jatoba.test"
+      AGENT_TLS_CA: /run/secrets/ca
+      AGENT_TLS_CERT: /run/secrets/agent2_certificate
+      AGENT_TLS_KEY: /run/secrets/agent2_key
+      AGENT_CLIENT_PIN: ${AGENT_CLIENT_PIN:?prepare o laboratório}
+      MAIL_WRITE_ENABLED: "1"
+      MAIL_WRITE_DSN_FILE: /run/secrets/mail_writer2_dsn
+      AGENT_MAIL_ROOT: /var/vmail
+      AGENT_STORAGE_INTERVAL: 10s
+    secrets: [ca, agent2_certificate, agent2_key, mail2_dsn, mail_writer2_dsn]
+    depends_on:
+      mariadb2: { condition: service_healthy }
+    volumes:
+      - maildir-secondary:/var/vmail:ro
+    networks: [integration, mail-data-secondary]
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+
+  mail:
+    <<: *mail
+    environment:
+      LAB_MAIL_DB: mariadb
+      LAB_POSTFIX_PASSWORD: ${LAB_POSTFIX_PASSWORD:?prepare o laboratório}
+      LAB_DOVECOT_PASSWORD: ${LAB_DOVECOT_PASSWORD:?prepare o laboratório}
+    depends_on:
+      mariadb: { condition: service_healthy }
+    ports: ["127.0.0.1:${LAB_SMTP_PORT:-1587}:587", "127.0.0.1:${LAB_IMAP_PORT:-1993}:993"]
+    volumes:
+      - maildir:/var/vmail
+      - mail-queue:/var/spool/postfix
+    networks: [mail-data]
+
+  mail2:
+    <<: *mail
+    environment:
+      LAB_MAIL_DB: mariadb2
+      LAB_POSTFIX_PASSWORD: ${LAB_POSTFIX2_PASSWORD:?prepare o laboratório}
+      LAB_DOVECOT_PASSWORD: ${LAB_DOVECOT2_PASSWORD:?prepare o laboratório}
+    depends_on:
+      mariadb2: { condition: service_healthy }
+    ports: ["127.0.0.1:${LAB_SMTP2_PORT:-2587}:587", "127.0.0.1:${LAB_IMAP2_PORT:-2993}:993"]
+    volumes:
+      - maildir-secondary:/var/vmail
+      - mail-queue-secondary:/var/spool/postfix
+    networks: [mail-data-secondary]
+
+  roundcube:
+    <<: *roundcube
+    environment:
+      LAB_ROUNDCUBE_ID: a
+      ROUNDCUBEMAIL_DEFAULT_HOST: ssl://mail
+      ROUNDCUBEMAIL_DEFAULT_PORT: "993"
+      ROUNDCUBEMAIL_SMTP_SERVER: tls://mail
+      ROUNDCUBEMAIL_SMTP_PORT: "587"
+    ports: ["127.0.0.1:${LAB_ROUNDCUBE_PORT:-8080}:80"]
+    volumes:
+      - roundcube-data:/var/roundcube/db
+      - ./infrastructure/local/mail/roundcube.php:/var/roundcube/config/lab.php:ro
+    secrets:
+      - lab_ca
+      - source: roundcube_a_key
+        target: roundcube_des_key
+    depends_on:
+      mail: { condition: service_healthy }
+    networks: [mail-data]
+
+  roundcube2:
+    <<: *roundcube
+    environment:
+      LAB_ROUNDCUBE_ID: b
+      ROUNDCUBEMAIL_DEFAULT_HOST: ssl://mail2
+      ROUNDCUBEMAIL_DEFAULT_PORT: "993"
+      ROUNDCUBEMAIL_SMTP_SERVER: tls://mail2
+      ROUNDCUBEMAIL_SMTP_PORT: "587"
+    ports: ["127.0.0.1:${LAB_ROUNDCUBE2_PORT:-8081}:80"]
+    volumes:
+      - roundcube-data-secondary:/var/roundcube/db
+      - ./infrastructure/local/mail/roundcube.php:/var/roundcube/config/lab.php:ro
+    secrets:
+      - lab_ca
+      - source: roundcube_b_key
+        target: roundcube_des_key
+    depends_on:
+      mail2: { condition: service_healthy }
+    networks: [mail-data-secondary]
+
+  seed:
+    environment:
+      POSTGRID_DEMO_AGENT2_URL: https://agent2:8443
+      AGENT2_SERVER_PIN: ${AGENT2_SERVER_PIN:?prepare o laboratório}
+      POSTGRID_OPERATOR_EMAIL: ${POSTGRID_OPERATOR_EMAIL:?prepare o laboratório}
+      POSTGRID_OPERATOR_PASSWORD: ${POSTGRID_OPERATOR_PASSWORD:?prepare o laboratório}
+      POSTGRID_MANAGER2_EMAIL: ${POSTGRID_MANAGER2_EMAIL:?prepare o laboratório}
+      POSTGRID_MANAGER2_PASSWORD: ${POSTGRID_MANAGER2_PASSWORD:?prepare o laboratório}
+
+networks:
+  mail-data-secondary: { internal: true }
+
+volumes:
+  legacy-secondary: {}
+  maildir: {}
+  maildir-secondary: {}
+  mail-queue: {}
+  mail-queue-secondary: {}
+  roundcube-data: {}
+  roundcube-data-secondary: {}
+
+secrets:
+  ca: { file: .local/lab/ca.pem }
+  panel_certificate: { file: .local/lab/panel.pem }
+  panel_key: { file: .local/lab/panel.key }
+  agent_certificate: { file: .local/lab/agent.pem }
+  agent_key: { file: .local/lab/agent.key }
+  mail_dsn: { file: .local/lab/mail-dsn }
+  agent2_certificate: { file: .local/lab/agent2.pem }
+  agent2_key: { file: .local/lab/agent2.key }
+  mail2_dsn: { file: .local/lab/mail2-dsn }
+  mail_writer_dsn: { file: .local/lab/mail-writer-dsn }
+  mail_writer2_dsn: { file: .local/lab/mail-writer2-dsn }
+  lab_ca: { file: .local/lab/ca.pem }
+  lab_mail_certificate: { file: .local/lab/mail.pem }
+  lab_mail_key: { file: .local/lab/mail.key }
+  roundcube_a_key: { file: .local/lab/roundcube-a-key }
+  roundcube_b_key: { file: .local/lab/roundcube-b-key }

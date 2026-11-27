@@ -1,0 +1,63 @@
+services:
+  web:
+    environment:
+      POSTGRID_AGENT_ENDPOINTS: https://agent:8443
+  mariadb:
+    image: mariadb:11.8.6
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?configure demo}
+      MAIL_READER_PASSWORD: ${MAIL_READER_PASSWORD:?configure demo}
+    volumes:
+      - legacy-demo:/var/lib/mysql
+      - ./infrastructure/mariadb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [mail-data]
+  agent:
+    build:
+      context: .
+      dockerfile: infrastructure/agent.Dockerfile
+    environment:
+      MAIL_DSN_FILE: /run/secrets/mail_dsn
+      MAIL_DOMAIN_SCOPES: "1:aroeira.test,2:contas.aroeira.test,3:jatoba.test"
+      AGENT_TLS_CA: /run/secrets/ca
+      AGENT_TLS_CERT: /run/secrets/agent_certificate
+      AGENT_TLS_KEY: /run/secrets/agent_key
+      AGENT_CLIENT_PIN: ${AGENT_CLIENT_PIN:?configure demo}
+    secrets: [ca, agent_certificate, agent_key, mail_dsn]
+    depends_on:
+      mariadb: { condition: service_healthy }
+    networks: [integration, mail-data]
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+  seed:
+    image: postgrid-web:local
+    profiles: [setup]
+    command: ["pnpm", "db:seed"]
+    environment:
+      DATABASE_URL: postgresql://postgrid:${POSTGRES_PASSWORD:?configure demo}@postgres:5432/postgrid
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?configure demo}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      POSTGRID_PROVIDER_ID: ${POSTGRID_PROVIDER_ID:?configure demo}
+      POSTGRID_ADMIN_EMAIL: ${POSTGRID_ADMIN_EMAIL:?configure demo}
+      POSTGRID_ADMIN_PASSWORD: ${POSTGRID_ADMIN_PASSWORD:?configure demo}
+      POSTGRID_MANAGER_EMAIL: ${POSTGRID_MANAGER_EMAIL:?configure demo}
+      POSTGRID_MANAGER_PASSWORD: ${POSTGRID_MANAGER_PASSWORD:?configure demo}
+      AGENT_SERVER_PIN: ${AGENT_SERVER_PIN:?configure demo}
+      POSTGRID_DEMO: "1"
+      POSTGRID_DEMO_AGENT_URL: https://agent:8443
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [control]
+networks:
+  mail-data: { internal: true }
+volumes:
+  legacy-demo: {}
+secrets:
+  agent_certificate: { file: .local/agent.pem }
+  agent_key: { file: .local/agent.key }
+  mail_dsn: { file: .local/mail-dsn }
