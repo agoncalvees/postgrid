@@ -11,7 +11,7 @@ O projeto Compose `postgrid-lab` cria duas instâncias fictícias de e-mail. O p
 
 O script `node infrastructure/local/preflight-lab.mjs` verifica esses requisitos, o engine, o Compose, o socket local e as portas. `pnpm lab:up` também o executa antes de gerar certificados ou credenciais. Corrija todos os itens `BLOQUEIO`; `REVISAR` informa uma condição que precisa ser avaliada antes do uso.
 
-## Mac com OrbStack
+## Mac com OrbStack ou Docker Desktop
 
 1. Baixe OrbStack em [orbstack.dev/download](https://orbstack.dev/download), abra o `.dmg`, arraste OrbStack para Applications e inicie o app. Aguarde o ícone indicar que o engine Docker está pronto. O CLI `docker`, Compose e o contexto `orbstack` são fornecidos pelo app. Em Apple Silicon, as imagens multi-arquitetura usam ARM64 nativo.
 2. Abra um terminal novo e confirme que `docker` e Compose estão disponíveis no contexto local:
@@ -24,11 +24,27 @@ O script `node infrastructure/local/preflight-lab.mjs` verifica esses requisitos
    ```
 
    O primeiro resultado precisa começar com `linux`, Compose precisa ser v2 e o endpoint precisa ser socket local. Não use `DOCKER_HOST` para apontar a outro host.
+
+   **Alternativa Docker Desktop:** baixe o `.dmg` Apple Silicon ou Intel em [Install Docker Desktop on Mac](https://docs.docker.com/desktop/setup/install/mac-install/), abra-o, arraste Docker para Applications, inicie o app e aceite o contrato exibido. Aguarde o engine ficar pronto, selecione o contexto Desktop e execute os mesmos quatro comandos de verificação:
+
+   ```sh
+   docker context use desktop-linux
+   docker info --format '{{.OSType}} {{.ServerVersion}}'
+   docker compose version --short
+   docker context inspect --format '{{.Endpoints.docker.Host}}'
+   ```
+
+   Confirme os termos/licença atuais do Docker Desktop para o uso pretendido.
 3. Instale Node.js 24.22.3 do tarball oficial e confira o SHA-256 publicado no mesmo diretório. No Mac Apple Silicon use `darwin-arm64`; em Mac Intel use `darwin-x64`:
 
    ```sh
+   set -euo pipefail
    NODE_VERSION=24.22.3
-   NODE_ARCH=$(case "$(uname -m)" in arm64) echo darwin-arm64 ;; x86_64) echo darwin-x64 ;; *) exit 1 ;; esac)
+   case "$(uname -m)" in
+     arm64) NODE_ARCH=darwin-arm64 ;;
+     x86_64) NODE_ARCH=darwin-x64 ;;
+     *) printf '%s\n' 'Arquitetura Mac não suportada.' >&2; exit 1 ;;
+   esac
    mkdir -p "$HOME/.local/src" "$HOME/.local/node-v$NODE_VERSION" "$HOME/.local/bin"
    cd "$HOME/.local/src"
    curl -fsSLO "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-$NODE_ARCH.tar.xz"
@@ -40,7 +56,7 @@ O script `node infrastructure/local/preflight-lab.mjs` verifica esses requisitos
    corepack enable --install-directory "$HOME/.local/bin" pnpm
    ```
 
-   Se não houver OpenSSL 3 e cURL com suporte SMTP/IMAPS, instale Homebrew pelo procedimento oficial e rode `brew install openssl@3 curl`. Configure:
+   Instale Homebrew pelo procedimento oficial em [brew.sh](https://brew.sh/) se ainda não estiver presente e rode `brew install openssl@3 curl`. Configure:
 
    ```sh
    export OPENSSL_BIN="$(brew --prefix openssl@3)/bin/openssl"
@@ -50,7 +66,7 @@ O script `node infrastructure/local/preflight-lab.mjs` verifica esses requisitos
    "$OPENSSL_BIN" version
    ```
 
-   `pnpm --version` deve imprimir `11.10.0`; em `curl -V`, a lista `Protocols` deve conter `smtp` e `imaps`; OpenSSL deve mostrar versão 3. Se Homebrew não estiver instalado, use as instruções em [brew.sh](https://brew.sh/).
+   `pnpm --version` deve imprimir `11.10.0`; em `curl -V`, a lista `Protocols` deve conter `smtp` e `imaps`; OpenSSL deve mostrar versão 3.
 4. Na raiz do repositório, instale dependências, rode o preflight e inicie o laboratório:
 
    ```sh
@@ -97,6 +113,7 @@ Use Debian 13 `trixie` em AMD64. A instalação do Engine abaixo usa o repositó
 3. Instale Node.js 24.22.3 do tarball oficial em espaço do operador e confira o SHA-256 publicado. Instale Corepack em `~/.local` e ative o pnpm:
 
    ```sh
+   set -euo pipefail
    NODE_VERSION=24.22.3
    mkdir -p "$HOME/.local/src" "$HOME/.local/node-v$NODE_VERSION" "$HOME/.local/bin"
    cd "$HOME/.local/src"

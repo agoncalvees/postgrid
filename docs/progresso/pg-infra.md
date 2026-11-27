@@ -67,7 +67,7 @@ Done in 17.8s using pnpm v11.10.0
 - Em `agent/`: `GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build ./...`; equivalente para `arm64`; `go vet ./...`; `go test ./...` — sucesso (`ok postgrid/agent (cached)`).
 - `bash -n` em todos os `*.sh`/`*.bash`; `node --check` nos três scripts locais; `git diff --check` — sucesso.
 - `bash -n infrastructure/deploy/*.sh`: sucesso. `shellcheck` e `systemd-analyze` não estão instalados/disponíveis no macOS; as verificações desses binários ficam pendentes no Debian 13.
-- Item 4: `node --check infrastructure/local/preflight-lab.mjs` e `git diff --check` passaram. O preflight marcou Node 24.22.3, pnpm 11.10.0, cURL SMTP/IMAPS, espaço e portas como OK; bloqueou Docker ausente e OpenSSL 4.1.0, conforme requisitos documentados de OpenSSL 3.
+- Item 4: `node --check infrastructure/local/preflight-lab.mjs` e `git diff --check` passaram. O preflight marcou Node 24.22.3, pnpm 11.10.0, cURL SMTP/IMAPS, espaço e portas como OK; bloqueou Docker ausente e OpenSSL 4.1.0, conforme requisitos documentados de OpenSSL 3. `bash -n` validou o bloco shell Mac, incluindo seleção de tarball por arquitetura e checksum, e os blocos Debian do laboratório.
 - Item 5: `bash -n` passou nos quatro blocos de shell de `docs/ROLLBACK.md` e no bloco de shell de `docs/operacao.md`; `git diff --check` passou. Backup/restore em banco real não foi executado: este host não tem runtime Docker/MariaDB e nenhuma infraestrutura real foi acessada.
 - Item d: checagem estática por Node confirmou `compose.prod.yaml` usa fallback `0` e `mail-operations.ts` compara estritamente com `'1'`; `rg` confirmou que o unit base não define `MAIL_WRITE_ENABLED`, que só aparece no procedimento opt-in de escrita.
 
