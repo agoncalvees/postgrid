@@ -17,3 +17,32 @@ O ambiente fictício reproduz as tabelas `virtual_domains(id, name)`, `virtual_u
 A meta de homologação é Debian 13 amd64 com Postfix 3.10.13, Dovecot 2.4.1 e MariaDB 11.8. O Postfix/Dovecot devem conservar seus filtros de contas ativas, LMTP, Maildir e cache de autenticação desligado. O [laboratório de e-mail](LABORATORIO.md) inclui SMTP, IMAPS e LMTP. Consulte [STATUS.md](../STATUS.md) para as evidências de execução.
 
 Ao desenvolver operações de escrita, preserve `{SHA512-CRYPT}`, `{BLF-CRYPT}` e `{CRYPT}` legados, inclusive os valores que dependem do esquema padrão da instalação. Senhas novas devem receber `{BLF-CRYPT}` com bcrypt compatível com o alvo. Valide senha em bytes UTF-8 antes de gerar hash, com máximo de 72 bytes e rejeição de NUL. Homologue a representação gerada, caracteres não ASCII e os limites de 71, 72 e 73 bytes contra `doveadm pw` no Debian/Dovecot alvo. Os testes precisam também comprovar autenticação de hashes legados, suspensão imediata e entrega LMTP. A geração no agente usa bcrypt custo 12 e prefixo explícito `{BLF-CRYPT}$2y$`. O contrato de escrita e a reconciliação estão descritos em [agente.md](agente.md). [Esquemas de senha no Dovecot 2.4.1](https://doc.dovecot.org/2.4.1/core/config/auth/schemes.html) · [Limites do bcrypt em Go](https://pkg.go.dev/golang.org/x/crypto/bcrypt)
+
+## Backup, restauração e rollback
+
+Antes de uma manutenção, capture no mesmo intervalo o PostgreSQL administrativo e o MariaDB legado, anote os horários UTC e teste as cópias em destinos isolados. Use arquivos cifrados com a chave pública de recuperação aprovada e mantenha a chave privada fora dos servidores. Os comandos completos, inclusive criptografia e restore, estão em [ROLLBACK.md](ROLLBACK.md); não coloque credenciais, hashes, chaves ou linhas de cliente em histórico ou logs.
+
+O PostgreSQL guarda provedores, escopos, usuários administrativos, auditoria e operações do painel. Faça seu backup custom format via Compose e restaure primeiro para outro projeto e volume novos. Um corte para snapshot antigo pode perder dados administrativos e auditoria após a captura; não substitua o volume original antes da validação.
+
+O MariaDB guarda `mailserver` e, quando a escrita está autorizada, os recibos em `postgrid_agent`. Para backup lógico consistente, execute como DBA local:
+
+```bash
+set -euo pipefail
+umask 077
+test -d "$BACKUP_DIR"
+schemas=(mailserver)
+if [[ ${MAIL_WRITES_ENABLED:-0} == 1 ]]; then schemas+=(postgrid_agent); fi
+backup_tmp=$(mktemp -p "$BACKUP_DIR" .mailserver.XXXXXXXX)
+trap 'rm -f -- "$backup_tmp"' EXIT
+sudo mariadb-dump --no-defaults --protocol=socket --user=root --single-transaction --quick \
+  --routines --events --triggers --databases "${schemas[@]}" \
+  | gpg --batch --yes --encrypt --recipient "$BACKUP_RECIPIENT" --output "$backup_tmp"
+test -s "$backup_tmp"
+backup_file="$BACKUP_DIR/mailserver-$(date -u +%Y%m%dT%H%M%SZ).sql.gpg"
+mv -n -- "$backup_tmp" "$backup_file"
+test ! -e "$backup_tmp"
+```
+
+Se a escrita do agente nunca foi habilitada, faça o dump apenas de `mailserver`. Guarde também o backup independente do Maildir com a equipe de e-mail. Restaure a cópia MariaDB para uma instância vazia isolada da mesma versão antes de planejar cutover; não canalize dump na instância em produção.
+
+Desabilitar ou reverter o painel não desfaz mutações já confirmadas no MariaDB. Para retornar a leitura, retire `POSTGRID_MAIL_WRITES=1` do painel e desabilite escrita no agente, depois confirme `writes:false` nos dois lados. Preserve recibos e reconcilie operações pendentes antes de qualquer nova tentativa. Não restaure snapshots para desfazer uma única criação, suspensão ou alteração de alias; use uma nova operação autorizada e auditada.
