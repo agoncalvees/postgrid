@@ -112,9 +112,11 @@ export async function operationalOverview(actor: Actor) {
   const [companies, domains, servers, events] = await Promise.all([
     listCompanies(actor), listDomains(actor), listServers(actor), can(actor.role, 'audit') ? listAudit(actor) : Promise.resolve(null),
   ])
-  const serverEndpoints = servers ? await db.select({
+  const visibleServerIds = servers ? null : [...new Set(domains.map(item => item.serverId))]
+  const serverEndpoints = await db.select({
     id: mailServer.id, name: mailServer.name, agentUrl: mailServer.agentUrl, certificatePin: mailServer.certificatePin,
-  }).from(mailServer).where(eq(mailServer.providerId, actor.provider.id)).orderBy(asc(mailServer.name)).limit(500) : []
+  }).from(mailServer).where(and(eq(mailServer.providerId, actor.provider.id),
+    visibleServerIds === null ? undefined : inArray(mailServer.id, visibleServerIds))).orderBy(asc(mailServer.name)).limit(500)
   const domainsPerServer = new Map<string, number>()
   for (const item of domains) domainsPerServer.set(item.serverId, (domainsPerServer.get(item.serverId) ?? 0) + 1)
   const health = await Promise.all(serverEndpoints.map(server => serverHealth(server, server.id)))
@@ -123,7 +125,7 @@ export async function operationalOverview(actor: Actor) {
   return overviewSummary.parse({
     writes: writeAvailability(actor.role, actor.companies, process.env.POSTGRID_MAIL_WRITES === '1', agentReadOnly, agentUnavailable),
     scope: { companies: actor.companies === null ? 'all' : companies.length },
-    servers: serverEndpoints.map((server, index) => ({
+    servers: (servers ? serverEndpoints : []).map((server, index) => ({
       id: server.id, name: server.name, domains: domainsPerServer.get(server.id) ?? 0,
       health: health[index].health, checkedAt: health[index].checkedAt,
     })),
