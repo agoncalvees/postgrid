@@ -16,6 +16,12 @@ O painel exige a origem HTTPS cadastrada, sobrescrita de cabeçalhos de endereç
 
 No painel, o master administra a instalação, o operador consulta o inventário e o gestor atua nos domínios vinculados à sua empresa. Valide esses papéis com sessões distintas. O painel deriva os vínculos vigentes do PostgreSQL e o agente confere sua lista de escopos locais e a identidade do domínio no MariaDB. O par servidor e ID legado separa IDs coincidentes. Revogações devem ser verificadas com uma sessão já aberta e uma requisição forjada.
 
+## Erros e estado operacional da API
+
+As APIs de inventário e escrita retornam erros JSON `{code,message}` com códigos tipados em `packages/contracts`. Não inclua texto de exceção, DSN, endpoint privado ou corpo recebido nas mensagens. A interface distingue sessão expirada (401), permissão (403), escrita desabilitada (403), escopo ausente (404), UUID já utilizado (409), limite (429), requisição inválida (400), agente indisponível (503) e inventário PostgreSQL indisponível (503). Uma tentativa cujo resultado de escrita não pode ser confirmado continua com HTTP 202 e recibo `indeterminate` com `agent_unavailable`; consulte o recibo antes de qualquer nova operação.
+
+`GET /api/overview` exige sessão válida e deriva empresas/domínios do mesmo `actor` usado pelo painel. Gestores recebem contagem do próprio escopo, sem inventário global de servidores; apenas master e operador recebem a lista de servidores. Health dos agentes usa mTLS, tempo limite de 2,5 segundos por destino e cache em memória de 15 segundos; cada servidor pode aparecer como indisponível sem ocultar os demais. A resposta é privada e não armazenada pelo navegador. O estado de escrita leva em conta papel, `POSTGRID_MAIL_WRITES` e health do agente, mas a autorização da operação continua sendo verificada no servidor e no agente.
+
 ## Operações de e-mail e privilégios
 
 O Compose de produção e a unidade base iniciam somente leitura para o plano de e-mail. Para liberar escrita, os administradores precisam habilitar duas pontas, validar licitude do escopo e provisionar o usuário MariaDB de escrita separadamente. Use os grants de [instalação](DEPLOY.md#habilitar-escrita-na-janela-autorizada). Nenhuma das credenciais Postgrid pode ler a coluna `virtual_users.password`. O usuário de escrita pode inserir a nova credencial derivada ou atualizá-la na coluna indicada, além de alterar `active`. A credencial de runtime PostgreSQL tem acesso apenas às tabelas administrativas necessárias e não aplica migrations.

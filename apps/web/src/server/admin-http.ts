@@ -1,5 +1,13 @@
 import 'server-only'
 import { AdminError, adminErrorStatus } from './admin-store'
+import { apiFailure } from './http'
+import type { z } from 'zod'
+import type { apiErrorCode } from '@postgrid/contracts'
+
+const apiErrorForAdmin: Record<keyof typeof adminErrorStatus, z.output<typeof apiErrorCode>> = {
+  denied: 'forbidden', invalid: 'invalid_request', missing: 'scope_missing', conflict: 'conflict',
+  agentUnavailable: 'agent_unavailable', failed: 'internal_error', expired: 'expired',
+}
 
 export function adminResponse(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
@@ -7,7 +15,8 @@ export function adminResponse(body: unknown, status = 200) {
 
 export function adminFailure(error: unknown) {
   const code = error instanceof AdminError ? error.code : 'failed'
-  return adminResponse({ code }, adminErrorStatus[code])
+  const response = apiFailure(apiErrorForAdmin[code])
+  return new Response(response.body, { status: adminErrorStatus[code], headers: response.headers })
 }
 
 export function trustedAdminOrigin(request: Request) {

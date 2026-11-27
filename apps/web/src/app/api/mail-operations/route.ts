@@ -1,26 +1,25 @@
 import { operationId } from '@postgrid/contracts'
 import { actor } from '@/server/access'
-import { browserReadAllowed, privateJSON } from '@/server/http'
+import { apiFailure, browserReadAllowed, privateJSON } from '@/server/http'
 import { consumeInventoryQuota } from '@/server/inventory'
 import { reconcileMailOperation } from '@/server/mail-operations'
-import { messages } from '@/i18n/pt-BR'
 
 export const runtime = 'nodejs'
 
 export async function GET(request: Request) {
-  if (!browserReadAllowed(request)) return privateJSON({ message: messages.api.invalid }, 403)
+  if (!browserReadAllowed(request)) return apiFailure('forbidden')
   try {
     const current = await actor()
-    if (!current) return privateJSON({ message: messages.api.session }, 401)
-    if (!await consumeInventoryQuota(current)) return privateJSON({ message: messages.api.rate }, 429)
+    if (!current) return apiFailure('session_expired')
+    if (!await consumeInventoryQuota(current)) return apiFailure('rate_limited')
     const params = new URL(request.url).searchParams
     const id = operationId.safeParse(params.get('operation'))
-    if (params.size !== 1 || !id.success) return privateJSON({ message: messages.api.invalid }, 400)
+    if ([...params].length !== 1 || !id.success) return apiFailure('invalid_request')
     const receipt = await reconcileMailOperation(current, id.data)
-    if (!receipt) return privateJSON({ message: 'Operação indisponível para esta conta.' }, 404)
+    if (!receipt) return apiFailure('scope_missing')
     const settled = receipt.status === 'applied' || receipt.status === 'rejected'
     return privateJSON(receipt, settled ? 200 : 202)
   } catch {
-    return privateJSON({ message: messages.api.unavailable }, 503)
+    return apiFailure('inventory_unavailable')
   }
 }
