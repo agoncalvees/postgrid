@@ -58,6 +58,8 @@ test('distingue domínio, operador, origem e forma de requisições manipuladas'
   const request = { server, domain: 'jatoba.test', action: 'mailbox.suspend', mailboxId: 1, operation: randomUUID() }
   const allowedOrigin = { headers: { origin } }
   expect((await manager.request.post('/api/mailboxes', { ...allowedOrigin, data: request })).status()).toBe(404)
+  expect((await manager.request.get(`/api/aliases?${new URLSearchParams({ server, domain: 'jatoba.test' })}`)).status()).toBe(404)
+  expect((await manager.request.get(`/api/storage?${new URLSearchParams({ server, domain: 'jatoba.test' })}`)).status()).toBe(404)
   expect((await manager.request.post('/api/mailboxes', { ...allowedOrigin, data: { ...request, domainId: 1 } })).status()).toBe(400)
   expect((await manager.request.post('/api/mailboxes', { headers: { origin: 'https://origem.test' }, data: request })).status()).toBe(403)
   await manager.close()
@@ -68,6 +70,12 @@ test('distingue domínio, operador, origem e forma de requisições manipuladas'
   await expect(operator.getByRole('button', { name: 'Criar caixa postal' })).toHaveCount(0)
   expect((await operator.request.post('/api/mailboxes', {
     ...allowedOrigin, data: { ...request, domain, operation: randomUUID() },
+  })).status()).toBe(403)
+  expect((await operator.request.post('/api/aliases', {
+    ...allowedOrigin, data: { server, domain, operation: randomUUID(), action: 'alias.create', source: 'test', destination: 'contato' },
+  })).status()).toBe(403)
+  expect((await operator.request.post('/api/admin', {
+    ...allowedOrigin, data: { action: 'company.create', name: 'bloqueada', slug: `bloqueada-${randomUUID()}` },
   })).status()).toBe(403)
   await operator.close()
 })

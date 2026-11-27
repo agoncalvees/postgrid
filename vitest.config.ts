@@ -1,2 +1,5 @@
 import { defineConfig } from 'vitest/config'
-export default defineConfig({ test: { include: ['tests/unit/**/*.test.ts'] } })
+export default defineConfig({
+  resolve: { alias: { 'server-only': new URL('./tests/unit/server-only.ts', import.meta.url).pathname } },
+  test: { include: ['tests/unit/**/*.test.ts'] },
+})
