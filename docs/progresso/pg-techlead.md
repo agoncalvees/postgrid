@@ -38,20 +38,21 @@
 - `go vet ./...` e `go test ./...` em `agent/` — passaram.
 - `pnpm e2e` — tentou 4 testes; 3 falharam sem credenciais fictícias e o teste HTTP sem sessão não alcançou `localhost:3000` (`ECONNREFUSED`). Sem banco de fixtures local, não foi possível executar E2E autenticado.
 
-### Próximo passo
-
-- Integrar o commit desta etapa e validar o resumo operacional no RC.
-- Integrar as etapas revisadas de QA e infra após validar a suíte completa no candidato.
-
 ### Consumo pelo painel e escopo de saúde
 
 - O frontend propôs consumo dos códigos HTTP tipados e dos dados operacionais. A visão geral agrega saúde apenas dos servidores que hospedam domínios no escopo do gestor; seus identificadores e nomes continuam restritos a master/operator. O estado de escrita também considera agente somente leitura/indisponível visível nesse escopo.
 - Teste unitário cobre a política de disponibilidade do gestor com servidor em modo somente leitura.
 
+### T7 · Integração RC concluída
+
+- Backend P1 `b2d74eb` integrado em `d9f47bc`; o ajuste que restringe probes de saúde aos servidores com domínios visíveis ao gestor, `ab11f69`, integrado em `e79eb8b`.
+- Frontend até `2d04d60` integrado em `75fd492` e `33822ce`; QA até `8d38391` em `5d4b57a`; infra até `516e1f7` em `8c048d9`. O consumo UI do contrato e a visão geral operacional ficaram no commit `830b45e`.
+- O RC passou lint, typecheck, 36 testes Vitest, build (20 rotas), `go vet ./...`, `go test ./...`, `bash -n`, `node --check` dos scripts e descoberta Playwright (5 testes). O teste `production-write-default.test.ts` está incluído na suíte.
+- `pnpm e2e`: quatro falhas por falta de credenciais fictícias ou servidor em `localhost:3000`; um teste de escrita pulado com escrita desligada.
+
 ### Bloqueios
 
-- `pnpm e2e` não pôde ser concluído neste Mac: os testes autenticados requerem credenciais/fixtures locais, e o teste HTTP sem sessão não alcança `localhost:3000` (`ECONNREFUSED`).
-- `shellcheck` e `systemd-analyze` não estão instalados no macOS; Docker não está disponível para ensaio de restauração. Infra registrou esses itens como pendências do Debian 13/ambiente com Docker.
+- Permanecem e2e autenticado com banco/fixtures e serviço local, `shellcheck` e `systemd-analyze verify` em Debian 13, Docker para laboratório e ensaio de restauração. Não foi acessada infraestrutura real.
 
 ### Pedidos
 
