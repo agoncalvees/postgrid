@@ -1,9 +1,6 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import '@fontsource-variable/inter'
-import '@fontsource/barlow/latin-600.css'
-import '@fontsource/source-sans-3/latin-400.css'
-import '@fontsource/source-sans-3/latin-600.css'
 import { locale, messages } from '@/i18n/pt-BR'
 import './globals.css'
 
