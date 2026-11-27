@@ -1,5 +1,5 @@
 'use client'
-import { Building2, Globe2, History, LayoutDashboard, LogOut, Mail, Server, Settings2 } from 'lucide-react'
+import { Building2, Globe2, HardDrive, History, Link2, LayoutDashboard, LogOut, Mail, Server, Settings2 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
@@ -12,6 +12,8 @@ const links = {
   overview: { href: '/', label: pages.overview.title, icon: LayoutDashboard },
   companies: { href: '/empresas', label: pages.companies.title, icon: Building2 },
   domains: { href: '/dominios', label: pages.domains.title, icon: Globe2 },
+  storage: { href: '/armazenamento', label: 'Armazenamento', icon: HardDrive },
+  aliases: { href: '/aliases', label: 'Aliases', icon: Link2 },
   mailboxes: { href: '/caixas-postais', label: pages.mailboxes.title, icon: Mail },
   servers: { href: '/servidores', label: pages.servers.title, icon: Server },
   audit: { href: '/auditoria', label: pages.audit.title, icon: History },
@@ -51,7 +53,7 @@ export function Shell({ identity, children }: {
       <nav aria-label={shell.navigation}>
         {nav(links.overview)}
         <div className="nav-group"><p>{shell.inventory}</p>
-          {nav(links.companies)}{nav(links.domains)}{nav(links.mailboxes)}
+          {nav(links.companies)}{nav(links.domains)}{nav(links.mailboxes)}{nav(links.aliases)}{nav(links.storage)}
           {identity.role && nav(links.servers)}
         </div>
         <div className="nav-group"><p>{shell.access}</p>

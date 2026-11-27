@@ -24,7 +24,7 @@ function scope(actor: Actor) {
 }
 
 export function listDomains(actor: Actor) {
-  return database().select({ serverId: domain.serverId, name: domain.name, company: organization.name, server: mailServer.name })
+  return database().select({ serverId: domain.serverId, companyId: domain.companyId, name: domain.name, company: organization.name, server: mailServer.name })
     .from(domain).innerJoin(mailServer, eq(mailServer.id, domain.serverId))
     .innerJoin(organization, eq(organization.id, domain.companyId)).where(scope(actor))
     .orderBy(asc(domain.name), asc(domain.serverId))
@@ -54,13 +54,18 @@ export async function consumeInventoryQuota(actor: Actor) {
   return Boolean(row)
 }
 
+export async function findMailDomain(actor: Actor, server: string, name: string) {
+  const [registered] = await database().select({
+    id: domain.legacyId, name: domain.name, agentUrl: mailServer.agentUrl, certificatePin: mailServer.certificatePin,
+  }).from(domain).innerJoin(mailServer, eq(mailServer.id, domain.serverId))
+    .where(and(scope(actor), eq(domain.serverId, server), eq(domain.name, name)))
+  return registered
+}
+
 export async function listMailboxes(actor: Actor, query: z.output<typeof inventoryQuery>) {
   const db = database()
   const target = `${query.server}/${query.domain}`
-  const [registered] = await db.select({
-    id: domain.legacyId, name: domain.name, agentUrl: mailServer.agentUrl, certificatePin: mailServer.certificatePin,
-  }).from(domain).innerJoin(mailServer, eq(mailServer.id, domain.serverId))
-    .where(and(scope(actor), eq(domain.serverId, query.server), eq(domain.name, query.domain)))
+  const registered = await findMailDomain(actor, query.server, query.domain)
 
   const event = { providerId: actor.provider.id, actorId: actor.userId, action: 'mailboxes.read', target }
   if (!registered) {
@@ -71,7 +76,7 @@ export async function listMailboxes(actor: Actor, query: z.output<typeof invento
   let data
   try {
     data = await readAgent(registered, {
-      domainId: registered.id, domainName: registered.name, limit: 25, after: query.after, search: query.search,
+      domainId: registered.id, domainName: registered.name, limit: 25, after: query.after, search: query.search, status: query.status,
     })
   } catch {
     await db.insert(audit).values({ ...event, outcome: 'unavailable' })

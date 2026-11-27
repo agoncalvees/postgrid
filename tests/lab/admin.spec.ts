@@ -1,0 +1,46 @@
+import { randomUUID } from 'node:crypto'
+import { expect, test } from '@playwright/test'
+
+const origin = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
+const serverId = '2454210a-930d-46ed-b99b-b3d1b6fff2d2'
+
+test('master cria empresa, descobre domínios e provisiona gestor com convite', async ({ page, browser }) => {
+  const admin = process.env.POSTGRID_ADMIN_EMAIL
+  const secret = process.env.POSTGRID_ADMIN_PASSWORD
+  if (!admin || !secret) throw new Error('A conta fictícia não foi provisionada.')
+  await page.goto('/entrar')
+  await page.getByLabel('E-mail da conta').fill(admin)
+  await page.getByLabel('Senha', { exact: true }).fill(secret)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible()
+  const headers = { origin }
+  const slug = 'fixture-' + randomUUID().slice(0, 8)
+  const company = await page.request.post('/api/admin', { headers, data: { action: 'company.create', name: slug, slug } })
+  expect(company.status()).toBe(200)
+  await page.goto('/empresas')
+  await expect(page.getByRole('table')).toContainText(slug)
+  const discover = await page.request.post('/api/admin', { headers, data: { action: 'server.discover', serverId } })
+  expect((await discover.json()).data.items).toContainEqual({ id: 1, name: 'aroeira.test' })
+
+  const email = `${slug}@postgrid.test`
+  const invite = await page.request.post('/api/admin', { headers, data: {
+    action: 'manager.invite', name: slug, email, companyId: 'demo-company-aroeira',
+  } })
+  expect(invite.status()).toBe(200)
+  const url = (await invite.json()).data.url
+  const guest = await browser.newPage({ baseURL: origin })
+  try {
+    const password = randomUUID()
+    await guest.goto(url)
+    await guest.getByLabel('Senha').fill(password)
+    await guest.getByRole('button', { name: 'Ativar conta' }).click()
+    await guest.getByRole('link', { name: 'Entrar no painel' }).click()
+    await guest.getByLabel('E-mail da conta').fill(email)
+    await guest.getByLabel('Senha', { exact: true }).fill(password)
+    await guest.getByRole('button', { name: 'Entrar' }).click()
+    await expect(guest.getByRole('heading', { name: 'Visão geral' })).toBeVisible()
+    await guest.goto('/empresas')
+    await expect(guest.getByRole('table')).toContainText('Aroeira Labs')
+    await expect(guest.getByRole('table')).not.toContainText('Jatobá Studio')
+  } finally { await guest.close() }
+})

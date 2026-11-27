@@ -121,3 +121,15 @@ h1, h2, h3 { font-family: var(--font-heading); font-weight: 600; }
   .main { padding-top: 23px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+.mail-dialog { width: min(100% - 32px, 470px); max-height: 90dvh; margin: auto; overflow: auto; padding: 20px; color: var(--foreground); background: var(--surface); border: 1px solid var(--line); border-radius: 9px; }
+.mail-dialog::backdrop { background: rgb(20 36 56 / .52); }
+.mail-dialog h2 { font-size: 24px; margin-bottom: 12px; }
+.mail-dialog > .button { margin-top: 14px; }
+.mail-dialog p { color: var(--muted); }
+.mail-dialog .form-error { color: #9e2425; }
+.mail-detail { display: grid; gap: 8px; margin-bottom: 12px; }
+.mail-detail dt { font-size: 13px; color: var(--muted); }
+.mail-detail dd { font-weight: 600; overflow-wrap: anywhere; }
+.mail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.operation-notice code { overflow-wrap: anywhere; }

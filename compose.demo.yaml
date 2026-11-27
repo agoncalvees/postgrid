@@ -1,4 +1,7 @@
 services:
+  web:
+    environment:
+      POSTGRID_AGENT_ENDPOINTS: https://agent:8443
   mariadb:
     image: mariadb:11.8.6
     environment:

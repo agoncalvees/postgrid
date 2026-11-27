@@ -87,3 +87,36 @@ export const inventoryQuota = pgTable('inventory_quota', {
   userId: text('user_id').primaryKey().references(() => user.id, { onDelete: 'cascade' }),
   bucket: integer().notNull(), count: integer().notNull(),
 })
+
+export const installationManager = pgTable('installation_manager', {
+  providerId: uuid('provider_id').notNull().references(() => provider.id),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  active: boolean().default(true).notNull(),
+}, t => [primaryKey({ columns: [t.providerId, t.userId] })])
+
+export const managerInviteState = pgEnum('manager_invite_state', ['pending', 'accepted', 'revoked'])
+export const managerInvite = pgTable('manager_invite', {
+  id: uuid().primaryKey(), providerId: uuid('provider_id').notNull().references(() => provider.id),
+  email: text().notNull(), name: text().notNull(), companyId: text('company_id'),
+  tokenDigest: text('token_digest').notNull().unique(), state: managerInviteState().notNull(),
+  expiresAt: time('expires_at').notNull(), createdAt: time('created_at').defaultNow().notNull(),
+}, t => [
+  foreignKey({ columns: [t.providerId, t.companyId], foreignColumns: [company.providerId, company.id] }),
+  index().on(t.providerId, t.state, t.expiresAt),
+])
+
+export const mailOperationStatus = pgEnum('mail_operation_status', ['pending', 'applied', 'rejected', 'indeterminate'])
+export const mailOperation = pgTable('mail_operation', {
+  id: uuid().primaryKey(), providerId: uuid('provider_id').notNull(),
+  actorId: text('actor_id').notNull(), serverId: uuid('server_id').notNull(),
+  legacyId: integer('legacy_id').notNull(), domainName: text('domain_name').notNull(),
+  action: text().notNull(), target: text().notNull(),
+  status: mailOperationStatus().default('pending').notNull(),
+  code: text(), resourceId: integer('resource_id'),
+  createdAt: time('created_at').defaultNow().notNull(),
+  updatedAt: time('updated_at').defaultNow().notNull(),
+}, t => [
+  foreignKey({ columns: [t.providerId, t.serverId], foreignColumns: [mailServer.providerId, mailServer.id] }),
+  index().on(t.providerId, t.actorId, t.createdAt),
+  check('mail_operation_legacy_id_positive', sql`${t.legacyId} > 0`),
+])

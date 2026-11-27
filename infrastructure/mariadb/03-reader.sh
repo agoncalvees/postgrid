@@ -10,5 +10,6 @@ MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --protocol=socket -uroot <<SQL
 CREATE USER 'postgrid_reader'@'%' IDENTIFIED BY '${MAIL_READER_PASSWORD}';
 GRANT SELECT (id, name) ON mailserver.virtual_domains TO 'postgrid_reader'@'%';
 GRANT SELECT (id, domain_id, email, active) ON mailserver.virtual_users TO 'postgrid_reader'@'%';
+GRANT SELECT (id, domain_id, source, destination) ON mailserver.virtual_aliases TO 'postgrid_reader'@'%';
 SQL
 )

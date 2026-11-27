@@ -1,15 +1,16 @@
-import { inventoryQuery } from '@postgrid/contracts'
+import { browserScope, inventoryQuery, mailboxItem, mailboxMutation, resourceParam } from '@postgrid/contracts'
 import { actor } from '@/server/access'
-import { consumeInventoryQuota, listMailboxes } from '@/server/inventory'
+import { AgentHttpError, callAgent } from '@/server/agent'
+import { allowedBrowserOrigin, boundedJSON, browserReadAllowed, privateJSON } from '@/server/http'
+import { consumeInventoryQuota, findMailDomain, listMailboxes } from '@/server/inventory'
+import { runMailOperation } from '@/server/mail-operations'
 import { messages } from '@/i18n/pt-BR'
 
 export const runtime = 'nodejs'
-const headers = { 'Cache-Control': 'private, no-store' }
-const error = (status: number, message: string) => Response.json({ message }, { status, headers })
+const error = (status: number, message: string) => privateJSON({ message }, status)
 
 export async function GET(request: Request) {
-  const site = request.headers.get('sec-fetch-site')
-  if (site === 'cross-site' || site === 'same-site') return error(403, messages.api.invalid)
+  if (!browserReadAllowed(request)) return error(403, messages.api.invalid)
   try {
     const current = await actor()
     if (!current) return error(401, messages.api.session)
@@ -18,14 +19,44 @@ export async function GET(request: Request) {
     const entries = [...params]
     if (new Set(params.keys()).size !== entries.length) return error(400, messages.api.invalid)
     const input = Object.fromEntries(entries)
-    const after = params.get('after')
-    if (after !== null && !/^[1-9]\d{0,9}$/.test(after)) return error(400, messages.api.invalid)
-    const parsed = inventoryQuery.safeParse({ ...input, after: after === null ? undefined : Number(after) })
+    if ('mailboxId' in input) {
+      const detail = browserScope.extend({ mailboxId: resourceParam }).safeParse(input)
+      if (!detail.success) return error(400, messages.api.invalid)
+      const endpoint = await findMailDomain(current, detail.data.server, detail.data.domain)
+      if (!endpoint) return error(404, messages.api.missing)
+      const item = await callAgent(endpoint, '/v1/mailbox', { query: {
+        domainId: endpoint.id, domainName: endpoint.name, mailboxId: detail.data.mailboxId,
+      } })
+      return privateJSON(mailboxItem.parse(item))
+    }
+    const after = 'after' in input ? resourceParam.safeParse(input.after) : undefined
+    if (after && !after.success) return error(400, messages.api.invalid)
+    const parsed = inventoryQuery.safeParse({ ...input, after: after?.data })
     if (!parsed.success) return error(400, messages.api.invalid)
     const result = await listMailboxes(current, parsed.data)
     if (result.kind === 'missing') return error(404, messages.api.missing)
     if (result.kind === 'unavailable') return error(503, messages.api.unavailable)
-    return Response.json(result.data, { headers })
+    return privateJSON(result.data)
+  } catch (cause) {
+    if (cause instanceof AgentHttpError && cause.status === 404) return error(404, messages.api.missing)
+    return error(503, messages.api.unavailable)
+  }
+}
+
+export async function POST(request: Request) {
+  if (!allowedBrowserOrigin(request)) return error(403, messages.api.invalid)
+  try {
+    const current = await actor()
+    if (!current) return error(401, messages.api.session)
+    if (!await consumeInventoryQuota(current)) return error(429, messages.api.rate)
+    const body = await boundedJSON(request).catch(() => null)
+    const parsed = mailboxMutation.safeParse(body)
+    if (!parsed.success) return error(400, messages.api.invalid)
+    const result = await runMailOperation(current, parsed.data)
+    if (result.kind === 'forbidden') return error(403, 'Alterações indisponíveis para esta conta ou instalação.')
+    if (result.kind === 'missing') return error(404, messages.api.missing)
+    if (result.kind === 'used') return error(409, 'Operação já registrada. Consulte o resultado pelo identificador.')
+    return privateJSON(result.receipt, result.receipt.status === 'indeterminate' ? 202 : 200)
   } catch {
     return error(503, messages.api.unavailable)
   }
