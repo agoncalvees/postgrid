@@ -41,3 +41,26 @@ Base `62a68e9`. Branch local `codex/mvp-homologacao`. O host desta sessão é Wi
 - Run Orca `run_3fe77801b35b` com quatro agentes em worktrees próprias: `pg-techlead` (Codex, dispatch `ctx_1601b9629ccd`), `pg-frontend` (Claude, `ctx_ce0cf31db5fe`), `pg-infra` (OpenCode/DeepSeek v4.1 flash, `ctx_4998735b3b56`), `pg-qa` (OpenCode/DeepSeek v4.1 flash, `ctx_5378a5ff2857`).
 - Bloqueio externo: o host não tem runtime Docker. `lab:up`, `lab:test` e a homologação de protocolos (SMTP, IMAP, LMTP, Roundcube) aguardam instalação de OrbStack ou Docker Desktop pelo responsável. Go e pnpm são instalados em espaço de usuário por `pg-infra`.
 - 27/11: os workers OpenCode/DeepSeek atingiram o limite de uso gratuito. Infra e QA foram transferidos para Codex nas mesmas worktrees (`ctx_50d6eea5475a`, `ctx_30648a164a16`). Para voltar a usar DeepSeek é preciso conectar um provedor pago ao OpenCode.
+
+## Integração incremental RC · 27/11/2026
+
+### Entregas e decisões
+
+- Branch atual `integracao/rc`; nenhum merge ou alteração em `main`. Frontend até `2d04d60` integrado em `75fd492` e `33822ce`; QA até `8d38391` em `5d4b57a`; infra até `516e1f7` em `8c048d9`; backend P1 `b2d74eb` em `d9f47bc` e ajuste de escopo `ab11f69` em `e79eb8b`. O primeiro commit de toolchain Go/pnpm da infra (`b5bf676`) está em `6f0dd7e`.
+- O backend publica `apiError` com códigos estáveis, mantém os status HTTP e fornece `GET /api/overview` com estado de escrita, contagem de escopo e dados operacionais. Domínios e servidores são filtrados pelo actor; a saúde mTLS é cacheada por 15 s, e nome/ID de servidores e auditoria permanecem restritos aos papéis autorizados. O resumo de saúde do gestor consulta somente servidores que hospedam seus domínios, sem expor identificadores ou nomes de servidor.
+- O painel agora interpreta os códigos do envelope para distinguir sessão expirada, permissão, escrita desabilitada, escopo, conflito/recibo, limite e indisponibilidade do agente; visão geral apresenta estado de escrita, escopo e saúde por servidor.
+- O unit base do agente executa sem privilégios e torna `/var/vmail` inacessível. Coleta de armazenamento requer drop-in opt-in, ACL revisada e montagem somente leitura. Revisão estática confirma que o instalador Debian 13 não habilita Maildir por padrão.
+- Teste automatizado `tests/unit/production-write-default.test.ts` confirma fallback `${POSTGRID_MAIL_WRITES:-0}`, opt-in estrito `=== '1'` no painel e `MAIL_WRITE_ENABLED == "1"` no agente; unit base e exemplo de ambiente não ativam escrita.
+- O lint encontrou imports não usados em `infrastructure/local/verify-images.mjs`; removidos no candidato antes do merge de infra.
+
+### Evidências no candidato integrado
+
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build && (cd agent && go vet ./... && go test ./...) && git diff --check` — passou após os merges de techlead e infra; Vitest: 8 arquivos e 36 testes; Next build: 20 rotas, incluindo `/api/overview`; `go vet` e `go test` passaram. Repetido após remover os imports não usados; lint terminou sem avisos.
+- Na worktree `pg-techlead`, a mesma sequência completa passou para o ajuste de escopo do gestor antes do merge.
+- `bash -n infrastructure/deploy/*.sh`, `node --check` nos scripts locais `lab.mjs`, `preflight-lab.mjs`, `verify-images.mjs`, e `pnpm exec playwright test --list` passaram; Playwright descobriu 5 testes em 3 arquivos.
+- `pnpm e2e` executou 5 testes: 4 falharam por falta das credenciais fictícias e do painel local (`ECONNREFUSED localhost:3000`); 1 teste de escrita foi pulado com escrita desabilitada. Não há evidência e2e autenticada neste host.
+
+### Pendências e bloqueios
+
+- Neste Mac, `shellcheck`, `systemd-analyze` e Docker não estão instalados. Permanecem pendentes `shellcheck` e `systemd-analyze verify` em Debian 13, ensaio de instalação/restore/rollback, laboratório de protocolos e e2e com banco, servidor e credenciais fictícias. Não foi acessada infraestrutura real.
+- Nenhum commit novo dos agentes estava pendente após integrar os heads reportados (`pg-frontend 2d04d60`, `pg-infra 516e1f7`, `pg-qa 8d38391`). Próximo passo é executar HOMOLOGACAO.md quando o ambiente Debian/Docker e fixtures estiverem disponíveis.
