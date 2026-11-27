@@ -45,14 +45,15 @@ Done in 17.8s using pnpm v11.10.0
 - T1 item 2: instalador limitado a Debian 13 trixie AMD64, verifica dependências antes de alterações, mantém configuração existente root:root/0600, rejeita destinos inesperados e salva binário/unidade anteriores para rollback; unidade preserva leitura Maildir apenas read-only e reforça o isolamento de `/proc`.
 - T1 item 4: `docs/LABORATORIO.md` agora contém procedimentos de instalação/verificação no Mac com OrbStack ou Docker Desktop e no Debian 13 trixie AMD64, incluindo checksum de Node, Docker Compose v2, preflight, execução e encerramento. O preflight exige pnpm 11.10.0 e OpenSSL 3, ambos necessários para o ambiente documentado.
 - T1 item 5: `docs/ROLLBACK.md` e `docs/operacao.md` agora descrevem backup criptografado do PostgreSQL administrativo e MariaDB, restore em instância/volume isolado, recibos do `postgrid_agent`, dependência separada do Maildir e rollback do agente/painel sem reverter mutações de e-mail já confirmadas.
+- T1 item 4 e confirmação de item d: overlay de produção usa `${POSTGRID_MAIL_WRITES:-0}` e a aplicação habilita escrita apenas se o valor for exatamente `1`; o unit base do agente também não define `MAIL_WRITE_ENABLED` (requer drop-in explícito).
 
 ## Em andamento
 
-- T1: confirmar e registrar o default de escrita desligada no overlay de produção; não há runtime Docker no host para ensaios de restore do PostgreSQL.
+- T1 local concluído. Permanecem validações dependentes de host Linux/runtime Docker (ShellCheck, `systemd-analyze verify`, subida/testes de laboratório e restore ensaiado); o host macOS não tem Docker e ShellCheck.
 
 ## Próximo passo
 
-- Confirmar o default de escrita no overlay de produção e encerrar com a revisão final e validações locais.
+- Quando houver runtime Linux/Docker, executar `pnpm lab:up`, `pnpm lab:smoke`, `pnpm lab:test`, `shellcheck` e `systemd-analyze verify`.
 
 ## Bloqueios
 
@@ -68,6 +69,7 @@ Done in 17.8s using pnpm v11.10.0
 - `bash -n infrastructure/deploy/*.sh`: sucesso. `shellcheck` e `systemd-analyze` não estão instalados/disponíveis no macOS; as verificações desses binários ficam pendentes no Debian 13.
 - Item 4: `node --check infrastructure/local/preflight-lab.mjs` e `git diff --check` passaram. O preflight marcou Node 24.22.3, pnpm 11.10.0, cURL SMTP/IMAPS, espaço e portas como OK; bloqueou Docker ausente e OpenSSL 4.1.0, conforme requisitos documentados de OpenSSL 3.
 - Item 5: `bash -n` passou nos quatro blocos de shell de `docs/ROLLBACK.md` e no bloco de shell de `docs/operacao.md`; `git diff --check` passou. Restore em banco real não foi executado: este host não tem runtime Docker/MariaDB e nenhuma infraestrutura real foi acessada.
+- Item d: checagem estática por Node confirmou `compose.prod.yaml` usa fallback `0` e `mail-operations.ts` compara estritamente com `'1'`; `rg` confirmou que o unit base não define `MAIL_WRITE_ENABLED`, que só aparece no procedimento opt-in de escrita.
 
 ## Pedidos
 
