@@ -1,4 +1,4 @@
-import { feedback } from '@/i18n/feedback'
+import { feedback } from '../i18n/feedback'
 
 export type MailFailure = 'session' | 'denied' | 'missing' | 'conflict' | 'rate' | 'invalid'
 
