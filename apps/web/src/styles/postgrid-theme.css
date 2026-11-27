@@ -1,0 +1,18 @@
+@theme {
+    --color-brand-25: #f5faff;
+    --color-brand-50: #eff8ff;
+    --color-brand-100: #d1e9ff;
+    --color-brand-200: #b2ddff;
+    --color-brand-300: #84caff;
+    --color-brand-400: #53b1fd;
+    --color-brand-500: #2e90fa;
+    --color-brand-600: #175cd3;
+    --color-brand-700: #1849a9;
+    --color-brand-800: #194185;
+    --color-brand-900: #194185;
+    --color-brand-950: #102a56;
+    --color-neutral-50: #fafafa;
+    --color-neutral-200: #e9eaeb;
+    --color-neutral-500: #717680;
+    --color-neutral-900: #181d27;
+}

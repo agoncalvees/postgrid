@@ -1,8 +1,13 @@
 # Design do Postgrid
 
+Untitled UI React é a referência visual do painel. Usamos os componentes MIT da biblioteca, React Aria, tokens semânticos do Tailwind e Inter. Os módulos oficiais mantêm os caminhos originais e a licença em `apps/web/src/styles/untitled/`. Composições do Postgrid ficam fora desses módulos.
+
+A sidebar branca agrupa visão geral, inventário e segurança, com instalação no topo e perfil no rodapé. Cabeçalhos posicionam a ação primária junto ao título. Listagens usam divisórias discretas, busca e paginação. Formulários de Empresas abrem em diálogo. Em telas estreitas, a navegação se recolhe e as tabelas mantêm rolagem na própria região.
+
+A cor de marca é `#175CD3`. Texto `#181D27`, texto de apoio `#717680`, borda `#E9EAEB`, superfície `#FAFAFA` e fundo `#FFFFFF` entram pelos tokens semânticos. Métricas usam os dados autorizados da instalação e informam disponibilidade. Use movimento discreto com suporte a movimento reduzido. Mantenha foco visível e controles operáveis por teclado.
+
 O painel é uma ferramenta diária para gestores e operadores. O foco de cada tela é o inventário correspondente, com busca, contexto de escopo e paginação junto às tabelas.
 
-A navegação lateral reúne visão geral, inventário e segurança. A área de trabalho usa superfície clara, linhas finas e destaque azul. A barra lateral escura identifica a instalação e mantém a conta acessível. Barlow dá identidade aos títulos, e Source Sans 3 facilita a leitura de tabelas compactas.
 
 A interface usa português brasileiro com catálogos TypeScript e formatação por locale. Estado ativo de navegação, foco visível, cabeçalhos semânticos, status por texto e rolagem horizontal preservam o uso por teclado e em telas estreitas. A navegação é reorganizada em telas pequenas.
 
