@@ -24,6 +24,7 @@ export const feedback = {
   },
   scope: { label: 'Escopo', all: 'Todas as empresas da instalação', some: (count: number) => count === 1 ? '1 empresa vinculada' : `${count} empresas vinculadas` },
   writes: { enabled: 'Escrita habilitada', disabled: 'Somente leitura' },
+  page: (current: number, total: number) => `página ${current} de ${total}`,
   emptyFilter: 'Nenhum registro corresponde à busca.',
   skip: 'Pular para o conteúdo',
 }
