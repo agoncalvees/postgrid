@@ -31,7 +31,11 @@ set -euo pipefail
 umask 077
 test -d "$BACKUP_DIR"
 schemas=(mailserver)
-if [[ ${MAIL_WRITES_ENABLED:-0} == 1 ]]; then schemas+=(postgrid_agent); fi
+case "${MAIL_WRITES_ENABLED:?declare 1 ou 0 depois de conferir os dois processos do agente}" in
+  1) schemas+=(postgrid_agent) ;;
+  0) ;;
+  *) printf '%s\n' 'MAIL_WRITES_ENABLED aceita somente 0 ou 1.' >&2; exit 2 ;;
+esac
 backup_tmp=$(mktemp -p "$BACKUP_DIR" .mailserver.XXXXXXXX)
 trap 'rm -f -- "$backup_tmp"' EXIT
 sudo mariadb-dump --no-defaults --protocol=socket --user=root --single-transaction --quick \
