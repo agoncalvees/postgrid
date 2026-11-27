@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS build
+FROM node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS build
 WORKDIR /workspace
 RUN npm install --global pnpm@11.10.0
 ENV NEXT_TELEMETRY_DISABLED=1

@@ -27,7 +27,7 @@ x-mail: &mail
     retries: 30
 
 x-roundcube: &roundcube
-  image: roundcube/roundcubemail:1.6.20-apache
+  image: roundcube/roundcubemail:1.6.20-apache@sha256:c35b6631e57436b5aec8ceb803b1d88e02ee99f3b9def7a8f02eded2635e8844
   security_opt: [no-new-privileges:true]
   healthcheck:
     test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/') === false ? 1 : 0);"]

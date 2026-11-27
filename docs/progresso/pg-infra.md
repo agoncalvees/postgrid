@@ -39,18 +39,29 @@ Done in 17.8s using pnpm v11.10.0
 ## Feito
 
 - T0: Go 1.27.4 em `~/.local/go`, pnpm 11.10.0 em `~/.local/bin`, `pnpm install --frozen-lockfile` na worktree.
+- Transferência de OpenCode/DeepSeek para Codex: revisei as alterações não commitadas recebidas em Compose, Dockerfiles e scripts locais; mantive os pins e diagnósticos corretos e não encontrei defeitos que exigissem correção. Registrei as evidências da revisão abaixo.
+- T1 parcial: manifests remotos confirmam linux/amd64 e linux/arm64 para todas as imagens externas; builds Go cruzados, `go vet`, `go test`, validação JavaScript e sintaxe shell passaram.
+- `infrastructure/local/lab.mjs` informa em pt-BR como instalar/iniciar runtime ausente e executa o preflight antes de preparar o laboratório; os novos scripts cobrem pré-requisitos locais e manifests multi-arquitetura.
 
 ## Em andamento
 
-- T1: compilação cruzada do agente, `go vet`/`go test`, revisão dos scripts de deploy, manifests de imagem, laboratório.
+- T1: revisão dos scripts de deploy e validação em runtime do laboratório permanecem pendentes; o host não tem Docker.
 
 ## Próximo passo
 
-- Compilar o agente para linux/amd64 e linux/arm64 e rodar `go vet ./...` e `go test ./...`.
+- Revisar `infrastructure/deploy/*` e executar o laboratório quando houver runtime Docker local disponível.
 
 ## Bloqueios
 
 - Sem runtime de contêiner no host (`docker` ausente): `pnpm lab:up`, `lab:smoke` e `lab:test` não podem ser executados. Instalação de OrbStack/Docker Desktop é decisão do responsável.
+
+### Evidências da transferência e revisão (27/11/2026)
+
+- `node infrastructure/local/verify-images.mjs`: sucesso; todas as imagens externas têm manifest linux/amd64 e linux/arm64 e versão fixada.
+- `node infrastructure/local/lab.mjs up`: falhou como esperado, com instrução em pt-BR de que `docker` não existe e referência a `docs/LABORATORIO.md`.
+- `node infrastructure/local/preflight-lab.mjs`: Node 24.22.3, pnpm 11.10.0, cURL SMTP/IMAPS e portas livres; bloqueios reportados para Docker, Engine e Compose v2.
+- Em `agent/`: `GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build ./...`; equivalente para `arm64`; `go vet ./...`; `go test ./...` — sucesso (`ok postgrid/agent (cached)`).
+- `bash -n` em todos os `*.sh`/`*.bash`; `node --check` nos três scripts locais; `git diff --check` — sucesso.
 
 ## Pedidos
 
