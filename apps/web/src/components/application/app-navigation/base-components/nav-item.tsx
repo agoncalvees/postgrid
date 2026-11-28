@@ -28,6 +28,8 @@ interface NavItemCommonProps {
     onClick?: MouseEventHandler;
     /** Content to display. */
     children?: ReactNode;
+    /** Opt-in class appended to the root (Postgrid: `pg-nav-item`). Defaults keep the original styles. */
+    className?: string;
 }
 
 /**
@@ -52,7 +54,7 @@ export interface NavItemLinkProps extends NavItemCommonProps, Omit<AriaLinkProps
 export type NavItemBaseProps = NavItemCollapsibleProps | NavItemLinkProps;
 
 export const NavItemBase = (props: NavItemBaseProps) => {
-    const { icon: Icon, badge, current, truncate = true, onClick, children, ...rest } = props;
+    const { icon: Icon, badge, current, truncate = true, onClick, children, className, ...rest } = props;
 
     const iconElement = Icon && (
         <Icon
@@ -87,7 +89,7 @@ export const NavItemBase = (props: NavItemBaseProps) => {
 
     if (rest.type === "collapsible") {
         return (
-            <summary className={cx("p-2", styles.root, current && styles.rootSelected)} onClick={onClick}>
+            <summary className={cx("p-2", styles.root, current && styles.rootSelected, className)} onClick={onClick}>
                 {iconElement}
 
                 {labelElement}
@@ -120,6 +122,7 @@ export const NavItemBase = (props: NavItemBaseProps) => {
                 styles.root,
                 current && styles.rootSelected,
                 "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
+                className,
             )}
         >
             {type === "link" && iconElement}

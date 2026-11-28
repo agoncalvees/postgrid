@@ -1,18 +1,161 @@
+/*
+ * Paleta Postgrid sobre os tokens semânticos do Untitled UI.
+ * Institucional #1849A9 (brand-700), primário #2563EB (brand-600), marca #EFF6FF (brand-50),
+ * texto #101828 (neutral-900) e fundo #F8FAFC (neutral-50).
+ */
 @theme {
-    --color-brand-25: #f5faff;
-    --color-brand-50: #eff8ff;
-    --color-brand-100: #d1e9ff;
-    --color-brand-200: #b2ddff;
-    --color-brand-300: #84caff;
-    --color-brand-400: #53b1fd;
-    --color-brand-500: #2e90fa;
-    --color-brand-600: #175cd3;
+    --color-brand-25: #f5f9ff;
+    --color-brand-50: #eff6ff;
+    --color-brand-100: #dbeafe;
+    --color-brand-200: #bfdbfe;
+    --color-brand-300: #93c5fd;
+    --color-brand-400: #60a5fa;
+    --color-brand-500: #3b82f6;
+    --color-brand-600: #2563eb;
     --color-brand-700: #1849a9;
-    --color-brand-800: #194185;
+    --color-brand-800: #173d8a;
     --color-brand-900: #17356d;
     --color-brand-950: #102a56;
-    --color-neutral-50: #fafafa;
-    --color-neutral-200: #e9eaeb;
-    --color-neutral-500: #717680;
-    --color-neutral-900: #181d27;
+
+    --color-neutral-25: #fcfcfd;
+    --color-neutral-50: #f8fafc;
+    --color-neutral-100: #f2f4f7;
+    --color-neutral-200: #eaecf0;
+    --color-neutral-300: #d0d5dd;
+    --color-neutral-400: #98a2b3;
+    --color-neutral-500: #667085;
+    --color-neutral-600: #475467;
+    --color-neutral-700: #344054;
+    --color-neutral-800: #182230;
+    --color-neutral-900: #101828;
+    --color-neutral-950: #0c111d;
+
+    --color-green-50: #ecfdf3;
+    --color-green-500: #17b26a;
+    --color-green-600: #079455;
+    --color-green-700: #067647;
+    --color-yellow-50: #fffaeb;
+    --color-yellow-500: #f79009;
+    --color-yellow-600: #dc6803;
+    --color-yellow-700: #b54708;
+    --color-red-50: #fef3f2;
+    --color-red-500: #f04438;
+    --color-red-600: #d92d20;
+    --color-red-700: #b42318;
 }
+
+/* Os acentos de estado usam o tom 600, e o texto sobre superfícies suaves usa o 700. */
+:root {
+    --color-text-error-primary: var(--color-red-700);
+    --color-text-warning-primary: var(--color-yellow-700);
+    --color-text-success-primary: var(--color-green-700);
+    --color-fg-quaternary: var(--color-neutral-500);
+    --color-fg-quaternary_hover: var(--color-neutral-600);
+}
+
+
+/* Índice */
+.pg-index { min-height: 100dvh; background: var(--color-white); }
+
+.pg-index-sidebar {
+    display: none;
+    flex-direction: column;
+    gap: 19px;
+    padding: 15px;
+    background: var(--color-neutral-50);
+    border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.pg-index[data-menu-open="true"] .pg-index-sidebar { display: flex; }
+.pg-index-brand { align-items: center; justify-content: space-between; }
+.pg-index-wordmark { gap: 8px; font-size: 21px; }
+.pg-index-context summary { list-style: none; }
+.pg-index-context summary::-webkit-details-marker { display: none; }
+.pg-index-context[open] .pg-index-context-chevron { transform: rotate(180deg); }
+.pg-index-context-links { margin-top: 5px; }
+.pg-index .pg-nav-item { background: transparent; }
+.pg-index .pg-nav-item:hover,
+.pg-index .pg-nav-item[aria-current="page"] { background: var(--color-neutral-100); }
+.pg-index .pg-nav-item[aria-current="page"] > :is(span, svg) { color: var(--color-brand-700); }
+
+@media (min-width: 1024px) {
+    .pg-index {
+        display: grid;
+        grid-template-columns: 236px minmax(0, 1fr);
+    }
+    .pg-index-sidebar {
+        display: flex;
+        position: sticky;
+        top: 0;
+        align-self: start;
+        height: 100dvh;
+        overflow: auto;
+        border-bottom: 0;
+        border-right: 1px solid var(--color-neutral-200);
+        padding-block: 22px 18px;
+    }
+    .pg-index[data-collapsed="true"] { grid-template-columns: 68px minmax(0, 1fr); }
+    .pg-index[data-collapsed="true"] .pg-index-sidebar { padding-inline: 8px; }
+    .pg-index[data-collapsed="true"] :is(.pg-index-brand, .pg-index-profile) { flex-direction: column; }
+    .pg-index[data-collapsed="true"] :is(.pg-index-context-name, .pg-index-context-chevron, .pg-index-nav-group, .pg-index-profile-name, .pg-nav-item > span) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        white-space: nowrap;
+        clip-path: inset(50%);
+        overflow: hidden;
+    }
+    .pg-index[data-collapsed="true"] :is(.pg-index-context summary, .pg-nav-item) { justify-content: center; }
+    .pg-index[data-collapsed="true"] .pg-nav-item > svg { margin: 0; }
+    .pg-index[data-collapsed="true"] .pg-index-context-links {
+        position: fixed;
+        z-index: 25;
+        top: 148px;
+        left: 62px;
+        width: 210px;
+    }
+}
+
+.pg-index main[data-pg-pilot] > header h1 {
+    font-size: clamp(32px, 4vw, 54px);
+    line-height: 1.06;
+    letter-spacing: -.045em;
+    overflow-wrap: anywhere;
+}
+
+.pg-login { display: grid; min-height: 100dvh; background: var(--color-white); }
+.pg-login-area { display: grid; place-items: center; padding: 32px 20px; }
+.pg-login-form { width: min(100%, 380px); }
+.pg-login-form > .brand { margin-bottom: clamp(34px, 6vw, 74px); font-size: 23px; }
+.pg-login-form h1 { font-size: clamp(29px, 4vw, 41px); }
+.pg-login-form .field-stack { gap: 15px; }
+.pg-login-form .field-stack > button { width: 100%; }
+.pg-login-art { display: none; }
+@media (min-width: 900px) {
+    .pg-login { grid-template-columns: minmax(350px, .9fr) minmax(0, 1.1fr); }
+    .pg-login-art {
+        display: grid;
+        place-items: center;
+        padding: clamp(22px, 4vw, 66px);
+        background: var(--color-neutral-50);
+        border-left: 1px solid var(--color-neutral-200);
+    }
+    .pg-login-art img { width: min(100%, 660px); height: auto; }
+}
+
+/* Configuração inicial */
+.pg-step[data-state="done"] .pg-step-marker {
+    background-color: var(--color-bg-success-solid);
+    color: var(--color-white);
+}
+
+.pg-step[data-state="current"] .pg-step-marker {
+    background-color: var(--color-brand-600);
+    color: var(--color-white);
+}
+
+.pg-step[data-state="todo"] .pg-step-marker {
+    color: var(--color-neutral-600);
+    box-shadow: inset 0 0 0 1px var(--color-neutral-300);
+}
+.pg-login:has(#login-factor) .pg-login-art img { max-width: 480px; }

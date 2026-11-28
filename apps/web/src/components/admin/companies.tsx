@@ -1,7 +1,9 @@
 'use client'
 
 import { Building07, CheckCircle, Copy01, Edit01, Plus, SearchLg, Send01, Trash01, UserCheck01, UserPlus01, UserX01, XClose } from '@untitledui/icons'
-import { useMemo, useState, type FC, type ReactNode } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
+import { useCallback, useMemo, useRef, useState, type FC } from 'react'
 import { Table, TableCard } from '@/components/application/table/table'
 import { EmptyState } from '@/components/application/empty-state/empty-state'
 import { Avatar } from '@/components/base/avatar/avatar'
@@ -20,6 +22,7 @@ import { adminMessages as copy } from '@/i18n/admin-messages'
 import { messages } from '@/i18n/pt-BR'
 import type { AdminCommand } from '@/lib/admin-contract'
 import { Tab as UiTab, TabList, TabPanel, Tabs as UiTabs } from '@/components/application/tabs/tabs'
+import { CompanyFields, NewCompanyFields } from './company-fields'
 
 type Company = SelectChoice & { slug: string }
 type Manager = { userId: string; name: string; email: string; active: boolean; companies: SelectChoice[] }
@@ -34,6 +37,12 @@ const org = copy.companies
 const mgr = copy.managers
 const page = messages.pages.companies
 const PAGE_SIZE = 10
+const newCompany = 'Nova empresa'
+const tabActions = {
+  companies: { kind: 'company.create', label: newCompany, icon: Plus },
+  managers: { kind: 'manager.create', label: 'Novo gestor', icon: UserPlus01 },
+  invites: { kind: 'manager.invite', label: mgr.invite, icon: Send01 },
+} as const
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })
 
 function field(data: FormData, key: string) {
@@ -54,163 +63,227 @@ function Notice({ text, onDismiss }: { text: string; onDismiss: () => void }) {
   </div>
 }
 
-function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  return <Input size="sm" icon={SearchLg} aria-label={ui.table.search} placeholder={ui.table.search} value={value} onChange={onChange} className="w-full md:max-w-xs" />
+function useTableSearch() {
+  const [query, setQuery] = useState('')
+  const [current, setCurrent] = useState(1)
+  const input = useRef<HTMLInputElement>(null)
+  const inputRef = useCallback((element: HTMLInputElement | null) => { input.current = element }, [])
+
+  function change(value: string) {
+    setQuery(value)
+    setCurrent(1)
+  }
+
+  function clear() {
+    change('')
+    input.current?.focus()
+  }
+
+  return { inputRef, query, term: normalize(query.trim()), current, setCurrent, change, clear }
 }
 
-function TableEmpty({ icon = SearchLg, title, description }: { icon?: FC<{ className?: string }>; title?: string; description: string }) {
-  return <EmptyState size="sm" className="py-10">
-    <EmptyState.Header pattern="none"><EmptyState.FeaturedIcon icon={icon} color="gray" theme="modern" /></EmptyState.Header>
-    <EmptyState.Content className="mb-0">
-      {title && <p className="text-md font-semibold text-primary">{title}</p>}
+function SearchField({ search: { inputRef, query, change }, placeholder }: { search: ReturnType<typeof useTableSearch>; placeholder: string }) {
+  return <Input ref={inputRef} size="sm" icon={SearchLg} aria-label={ui.table.search} placeholder={placeholder}
+    value={query} onChange={change} className="w-full md:max-w-72" />
+}
+
+function TableEmpty({ icon = SearchLg, title, description, onClear, illustrated }: {
+  icon?: FC<{ className?: string }>; title: string; description: string; onClear?: () => void; illustrated?: boolean
+}) {
+  return <EmptyState size="sm" className="px-4 py-10 sm:py-12">
+    <EmptyState.Header pattern="none">
+      {illustrated
+        ? <Image src="/illustrations/empresas-vazio.svg" alt="" width={148} height={96} unoptimized />
+        : <EmptyState.FeaturedIcon icon={icon} color="gray" theme="modern" />}
+    </EmptyState.Header>
+    <div className="flex max-w-80 flex-col items-center gap-1 text-center">
+      <p className="text-md font-semibold text-primary">{title}</p>
       <EmptyState.Description>{description}</EmptyState.Description>
-    </EmptyState.Content>
+    </div>
+    {onClear && <EmptyState.Footer className="mt-4">
+      <Button color="secondary" size="sm" onPress={onClear}>Limpar busca</Button>
+    </EmptyState.Footer>}
   </EmptyState>
 }
 
 function CompaniesTable({ companies, managers, canManage, onEdit }: {
   companies: Company[]; managers: Manager[] | null; canManage: boolean; onEdit: (company: Company) => void
 }) {
-  const [query, setQuery] = useState('')
-  const [current, setCurrent] = useState(1)
+  const search = useTableSearch()
+  const { term } = search
+  const [copyStatus, setCopyStatus] = useState<{ slug: string; ok: boolean } | null>(null)
   const linked = useMemo(() => {
     const counts = new Map<string, number>()
     for (const manager of managers ?? []) if (manager.active) for (const item of manager.companies) counts.set(item.id, (counts.get(item.id) ?? 0) + 1)
     return counts
   }, [managers])
-  const filtered = useMemo(() => {
-    const term = normalize(query.trim())
-    return term ? companies.filter(item => normalize(`${item.name} ${item.slug}`).includes(term)) : companies
-  }, [companies, query])
-  const { rows, total, current: pageNumber } = paginate(filtered, current, PAGE_SIZE)
+  const filtered = useMemo(() => term
+    ? companies.filter(item => normalize(`${item.name} ${item.slug}`).includes(term))
+    : companies, [companies, term])
+  const { rows, total, current: pageNumber } = paginate(filtered, search.current, PAGE_SIZE)
+
+  async function copyIdentifier(slug: string) {
+    try {
+      await navigator.clipboard.writeText(slug)
+      setCopyStatus({ slug, ok: true })
+    } catch {
+      setCopyStatus({ slug, ok: false })
+    }
+  }
 
   return <TableCard.Root size="sm">
-    <TableCard.Header title={page.title} badge={String(companies.length)}
-      contentTrailing={<SearchField value={query} onChange={value => { setQuery(value); setCurrent(1) }} />} />
+    <TableCard.Header title={canManage ? 'Empresas cadastradas' : 'Empresas vinculadas'} badge={String(companies.length)}
+      className="md:items-center"
+      contentTrailing={<SearchField search={search} placeholder="Buscar por nome ou identificador" />} />
+    <p role="status" className="sr-only">
+      {copyStatus && (copyStatus.ok ? `Identificador ${copyStatus.slug} copiado.` : 'Selecione o identificador para copiar manualmente.')}
+    </p>
     <Table aria-label={page.title}>
       <Table.Header>
-        <Table.Head id="name" label={copy.name} isRowHeader className="w-full" />
-        <Table.Head id="slug" label={org.slug} />
-        {managers && <Table.Head id="managers" label={ui.companies.managersColumn} className="max-md:hidden" />}
-        {canManage && <Table.Head id="actions"><span className="sr-only">{ui.table.actions}</span></Table.Head>}
+        <Table.Head id="name" label={copy.company} isRowHeader className="max-sm:px-3 sm:w-[42%]" />
+        <Table.Head id="slug" label={org.slug} className="max-sm:hidden" />
+        {managers && <Table.Head id="managers" label={ui.companies.managersColumn} className="hidden w-36 md:table-cell" />}
+        <Table.Head id="actions" className="w-px px-2 sm:px-4"><span className="sr-only">{ui.table.actions}</span></Table.Head>
       </Table.Header>
-      <Table.Body items={rows} renderEmptyState={() => <TableEmpty
-        icon={query ? SearchLg : Building07}
-        title={query || !canManage ? undefined : ui.companies.emptyTitle}
-        description={query ? ui.companies.emptyFilter : canManage ? ui.companies.emptyDescription : ui.companies.emptyScope} />}>
-        {company => <Table.Row id={company.id}>
-          <Table.Cell>
-            <div className="flex items-center gap-3">
-              <Avatar size="sm" rounded={false} initials={initials(company.name)} alt="" />
-              <span className="font-medium break-words text-primary">{company.name}</span>
+      <Table.Body items={rows} renderEmptyState={() => term ? <TableEmpty title={ui.companies.emptyFilter}
+        description="Busque outro nome ou identificador." onClear={search.clear} />
+        : <TableEmpty icon={Building07} illustrated={canManage}
+          title={canManage ? ui.companies.emptyTitle : 'Nenhuma empresa vinculada'}
+          description={canManage ? ui.companies.emptyDescription : 'Solicite ao administrador o vínculo com uma empresa.'} />}>
+        {company => <Table.Row id={company.id} className="h-12">
+          <Table.Cell className="py-2 max-sm:px-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-primary text-xs font-medium text-brand-secondary">
+                {initials(company.name)}
+              </span>
+              <div className="min-w-0">
+                <Link href={`/empresas/${company.id}`} className="font-medium wrap-anywhere text-primary hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary">
+                  {company.name}
+                </Link>
+                <code title={company.slug} className="line-clamp-2 text-xs wrap-anywhere text-tertiary sm:hidden">{company.slug}</code>
+              </div>
             </div>
           </Table.Cell>
-          <Table.Cell><code className="font-mono text-sm text-tertiary">{company.slug}</code></Table.Cell>
-          {managers && <Table.Cell className="max-md:hidden whitespace-nowrap">
+          <Table.Cell className="py-2 max-sm:hidden">
+            <code title={company.slug} className="line-clamp-2 font-mono text-xs wrap-anywhere text-tertiary sm:text-sm">{company.slug}</code>
+          </Table.Cell>
+          {managers && <Table.Cell className="hidden py-2 whitespace-nowrap md:table-cell">
             {linked.get(company.id) ? <Badge type="pill-color" color="gray" size="sm">{linked.get(company.id)}</Badge> : <span className="text-quaternary">{ui.companies.noManagers}</span>}
           </Table.Cell>}
-          {canManage && <Table.Cell className="text-right">
-            <Dropdown.Root>
-              <Dropdown.DotsButton aria-label={ui.table.actions + ' de ' + company.name} />
-              <Dropdown.Popover>
-                <Dropdown.Menu aria-label={ui.table.actions}>
-                  <Dropdown.Item icon={Edit01} onAction={() => onEdit(company)}>{copy.edit}</Dropdown.Item>
-                </Dropdown.Menu>
-              </Dropdown.Popover>
-            </Dropdown.Root>
-          </Table.Cell>}
+          <Table.Cell className="px-2 py-2 sm:px-4">
+            <div className="flex items-center justify-end gap-0.5 sm:gap-1">
+              <ButtonUtility size="xs" color="tertiary" className="shrink-0" aria-label={`Copiar identificador de ${company.name}`}
+                icon={copyStatus?.slug === company.slug && copyStatus.ok ? CheckCircle : Copy01}
+                tooltip={copyStatus?.slug === company.slug
+                  ? copyStatus.ok ? 'Identificador copiado' : 'Selecione o identificador para copiar'
+                  : 'Copiar identificador'}
+                onPress={() => void copyIdentifier(company.slug)} />
+              {canManage && <Dropdown.Root>
+                <Dropdown.DotsButton aria-label={ui.table.actions + ' de ' + company.name} />
+                <Dropdown.Popover>
+                  <Dropdown.Menu aria-label={ui.table.actions}>
+                    <Dropdown.Item icon={Edit01} onAction={() => onEdit(company)}>{copy.edit}</Dropdown.Item>
+                  </Dropdown.Menu>
+                </Dropdown.Popover>
+              </Dropdown.Root>}
+            </div>
+          </Table.Cell>
         </Table.Row>}
       </Table.Body>
     </Table>
-    <TablePagination page={pageNumber} total={total} count={filtered.length} onPageChange={setCurrent} />
+    {rows.length > 0 && <TablePagination page={pageNumber} total={total} count={filtered.length} onPageChange={search.setCurrent} />}
   </TableCard.Root>
 }
 
 function ManagersTable({ managers, onManage }: { managers: Manager[]; onManage: (manager: Manager) => void }) {
-  const [query, setQuery] = useState('')
-  const [current, setCurrent] = useState(1)
-  const filtered = useMemo(() => {
-    const term = normalize(query.trim())
-    return term ? managers.filter(item => normalize(`${item.name} ${item.email} ${item.companies.map(c => c.name).join(' ')}`).includes(term)) : managers
-  }, [managers, query])
-  const { rows, total, current: pageNumber } = paginate(filtered, current, PAGE_SIZE)
+  const search = useTableSearch()
+  const { term } = search
+  const filtered = useMemo(() => term
+    ? managers.filter(item => normalize(`${item.name} ${item.email} ${item.companies.map(c => c.name).join(' ')}`).includes(term))
+    : managers, [managers, term])
+  const { rows, total, current: pageNumber } = paginate(filtered, search.current, PAGE_SIZE)
 
   return <TableCard.Root size="sm">
-    <TableCard.Header title={mgr.roster} badge={String(managers.length)}
-      contentTrailing={<SearchField value={query} onChange={value => { setQuery(value); setCurrent(1) }} />} />
+    <TableCard.Header title={mgr.roster} badge={String(managers.length)} className="md:items-center"
+      contentTrailing={<SearchField search={search} placeholder="Buscar por nome, e-mail ou empresa" />} />
     <Table aria-label={mgr.roster}>
       <Table.Header>
-        <Table.Head id="person" label={ui.managers.person} isRowHeader className="w-full" />
-        <Table.Head id="status" label={ui.managers.status} />
+        <Table.Head id="person" label={ui.managers.person} isRowHeader className="w-full max-sm:px-3" />
+        <Table.Head id="status" label={ui.managers.status} className="max-sm:px-1" />
         <Table.Head id="companies" label={ui.managers.companies} className="max-md:hidden" />
-        <Table.Head id="actions"><span className="sr-only">{ui.table.actions}</span></Table.Head>
+        <Table.Head id="actions" className="max-sm:px-2"><span className="sr-only">{ui.table.actions}</span></Table.Head>
       </Table.Header>
-      <Table.Body items={rows} renderEmptyState={() => <TableEmpty icon={query ? SearchLg : UserPlus01} description={query ? ui.managers.emptyFilter : mgr.empty} />}>
-        {manager => <Table.Row id={manager.userId}>
-          <Table.Cell>
+      <Table.Body items={rows} renderEmptyState={() => term ? <TableEmpty title={ui.managers.emptyFilter}
+        description="Busque outro nome, e-mail ou empresa." onClear={search.clear} />
+        : <TableEmpty icon={UserPlus01} title={mgr.empty} description="Crie uma conta para vincular um gestor às empresas que ele vai administrar." />}>
+        {manager => <Table.Row id={manager.userId} className="h-12">
+          <Table.Cell className="py-2 max-sm:px-3">
             <div className="flex min-w-0 items-center gap-3">
-              <Avatar size="sm" initials={initials(manager.name)} alt="" />
+              <Avatar size="sm" initials={initials(manager.name)} alt="" className="max-sm:hidden" />
               <div className="min-w-0">
-                <p className="font-medium break-words text-primary">{manager.name}</p>
-                <p className="break-all text-tertiary">{manager.email}</p>
+                <p className="font-medium wrap-anywhere text-primary">{manager.name}</p>
+                <p className="wrap-anywhere text-tertiary">{manager.email}</p>
               </div>
             </div>
           </Table.Cell>
-          <Table.Cell className="whitespace-nowrap">
+          <Table.Cell className="py-2 whitespace-nowrap max-sm:px-1">
             <BadgeWithDot type="pill-color" color={manager.active ? 'success' : 'gray'} size="sm">{manager.active ? mgr.active : mgr.inactive}</BadgeWithDot>
           </Table.Cell>
-          <Table.Cell className="max-md:hidden">
+          <Table.Cell className="py-2 max-md:hidden">
             {manager.companies.length === 0 ? <span className="text-quaternary">{mgr.noLinks}</span>
               : <span className="flex flex-wrap gap-1">{manager.companies.map(item => <Badge key={item.id} type="color" color="gray" size="sm">{item.name}</Badge>)}</span>}
           </Table.Cell>
-          <Table.Cell className="text-right">
+          <Table.Cell className="py-2 text-right max-sm:px-2">
             <Button color="secondary" size="sm" aria-label={ui.managers.manageLabel(manager.name)} onPress={() => onManage(manager)}>{ui.managers.manage}</Button>
           </Table.Cell>
         </Table.Row>}
       </Table.Body>
     </Table>
-    <TablePagination page={pageNumber} total={total} count={filtered.length} onPageChange={setCurrent} />
+    {rows.length > 0 && <TablePagination page={pageNumber} total={total} count={filtered.length} onPageChange={search.setCurrent} />}
   </TableCard.Root>
 }
 
 function InvitesTable({ invites, onRevoke }: { invites: Invite[]; onRevoke: (invite: Invite) => void }) {
-  const [current, setCurrent] = useState(1)
-  const { rows, total, current: pageNumber } = paginate(invites, current, PAGE_SIZE)
+  const search = useTableSearch()
+  const { term } = search
+  const filtered = useMemo(() => term
+    ? invites.filter(item => normalize(`${item.name} ${item.email}`).includes(term))
+    : invites, [invites, term])
+  const { rows, total, current: pageNumber } = paginate(filtered, search.current, PAGE_SIZE)
   return <TableCard.Root size="sm">
-    <TableCard.Header title={mgr.pending} badge={String(invites.length)} description={mgr.inviteHint} />
+    <TableCard.Header title={mgr.pending} badge={String(invites.length)} className="md:items-center"
+      contentTrailing={<SearchField search={search} placeholder="Buscar por nome ou e-mail" />} />
     <Table aria-label={mgr.pending}>
       <Table.Header>
-        <Table.Head id="person" label={ui.managers.person} isRowHeader className="w-full" />
-        <Table.Head id="expires" label={ui.invites.expires} />
-        <Table.Head id="actions"><span className="sr-only">{ui.table.actions}</span></Table.Head>
+        <Table.Head id="person" label={ui.managers.person} isRowHeader className="w-full max-sm:px-3" />
+        <Table.Head id="expires" label={ui.invites.expires} className="max-sm:px-2" />
+        <Table.Head id="actions" className="max-sm:px-2"><span className="sr-only">{ui.table.actions}</span></Table.Head>
       </Table.Header>
-      <Table.Body items={rows} renderEmptyState={() => <TableEmpty icon={Send01} description={mgr.noPending} />}>
-        {invite => <Table.Row id={invite.id}>
-          <Table.Cell>
-            <p className="font-medium break-words text-primary">{invite.name}</p>
-            <p className="break-all text-tertiary">{invite.email}</p>
+      <Table.Body items={rows} renderEmptyState={() => term ? <TableEmpty title="Nenhum convite corresponde à busca"
+        description="Busque outro nome ou e-mail." onClear={search.clear} />
+        : <TableEmpty icon={Send01} title={mgr.noPending} description="Gere um link de ativação para convidar um gestor." />}>
+        {invite => <Table.Row id={invite.id} className="h-12">
+          <Table.Cell className="py-2 max-sm:px-3">
+            <p className="font-medium wrap-anywhere text-primary">{invite.name}</p>
+            <p className="wrap-anywhere text-tertiary">{invite.email}</p>
           </Table.Cell>
-          <Table.Cell className="whitespace-nowrap"><time dateTime={invite.expiresAt}>{dateFormat.format(new Date(invite.expiresAt))}</time></Table.Cell>
-          <Table.Cell className="text-right">
-            <Button color="tertiary-destructive" size="sm" iconLeading={Trash01} aria-label={ui.invites.revokeLabel(invite.name)} onPress={() => onRevoke(invite)}>
-              {mgr.revoke}
+          <Table.Cell className="py-2 whitespace-nowrap max-sm:px-2">
+            <time dateTime={invite.expiresAt}>{dateFormat.format(new Date(invite.expiresAt))}</time>
+          </Table.Cell>
+          <Table.Cell className="py-2 text-right max-sm:px-2">
+            <Button color="tertiary-destructive" size="sm" iconLeading={Trash01} aria-label={ui.invites.revokeLabel(invite.name)}
+              className="max-sm:min-h-9 max-sm:px-2" onPress={() => onRevoke(invite)}>
+              <span className="max-sm:sr-only">{mgr.revoke}</span>
             </Button>
           </Table.Cell>
         </Table.Row>}
       </Table.Body>
     </Table>
-    <TablePagination page={pageNumber} total={total} count={invites.length} onPageChange={setCurrent} />
+    {rows.length > 0 && <TablePagination page={pageNumber} total={total} count={filtered.length} onPageChange={search.setCurrent} />}
   </TableCard.Root>
 }
 
 /* ---------- Formulários ---------- */
-
-function CompanyFields({ company }: { company?: Company }) {
-  return <>
-    <Input label={copy.name} name="name" isRequired maxLength={120} defaultValue={company?.name} />
-    <Input label={org.slug} name="slug" isRequired maxLength={80} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" hint={org.slugHint} defaultValue={company?.slug} />
-  </>
-}
 
 function ManagerFields({ companies }: { companies: SelectChoice[] }) {
   return <>
@@ -326,21 +399,18 @@ export function CompaniesWorkspace({ companies, managers, invites }: { companies
   const done = (text: string) => { setNotice(text); close() }
   const managing = dialog?.kind === 'manager.manage' ? managers?.find(item => item.userId === dialog.userId) : undefined
 
-  const actions: ReactNode = canManage && <div className="grid w-full grid-cols-2 gap-3 md:flex md:w-auto">
-    <Button className="col-span-2 md:order-last" color="primary" size="md" iconLeading={Plus} onPress={() => setDialog({ kind: 'company.create' })}>{org.add}</Button>
-    <Button color="secondary" size="md" iconLeading={Send01} onPress={() => setDialog({ kind: 'manager.invite' })}>{mgr.invite}</Button>
-    <Button color="secondary" size="md" iconLeading={UserPlus01} onPress={() => setDialog({ kind: 'manager.create' })}>{mgr.add}</Button>
-  </div>
+  const action = tabActions[tab]
 
   return <>
-    <PageHeading {...page} actions={actions || undefined} />
+    <PageHeading {...page} actions={canManage && <Button color="primary" size="md" iconLeading={action.icon}
+      onPress={() => setDialog({ kind: action.kind })}>{action.label}</Button>} />
     {notice && <Notice text={notice} onDismiss={() => setNotice('')} />}
 
     {canManage ? <UiTabs selectedKey={tab} onSelectionChange={key => setTab(key as Tab)}>
-      <TabList type="underline" aria-label={ui.companies.tabs} className="mb-5 overflow-x-auto border-b border-secondary">
-        <UiTab id="companies" badge={companies.length}>{ui.companies.tabCompanies}</UiTab>
-        <UiTab id="managers" badge={managers.length}>{ui.companies.tabManagers}</UiTab>
-        <UiTab id="invites" badge={invites.length}>{ui.companies.tabInvites}</UiTab>
+      <TabList type="underline" aria-label={ui.companies.tabs} className="mb-4 gap-3 overflow-x-auto border-b border-secondary sm:mb-5 sm:gap-5">
+        <UiTab id="companies" className="px-2">{ui.companies.tabCompanies}</UiTab>
+        <UiTab id="managers" className="px-2">{ui.companies.tabManagers}</UiTab>
+        <UiTab id="invites" className="px-2">{ui.companies.tabInvites}</UiTab>
       </TabList>
       <TabPanel id="companies"><CompaniesTable companies={companies} managers={managers} canManage
         onEdit={company => setDialog({ kind: 'company.edit', company })} /></TabPanel>
@@ -353,11 +423,11 @@ export function CompaniesWorkspace({ companies, managers, invites }: { companies
 
     {canManage && <>
       <FormModal isOpen={dialog?.kind === 'company.create'} onOpenChange={open => !open && close()} icon={Building07}
-        title={org.add} description={ui.companies.createDescription}>
-        <CommandForm submitLabel={org.add} onCancel={close} onDone={() => done(ui.companies.created)}
+        title={newCompany} description="Cadastre a empresa para vincular os domínios de e-mail e seus gestores.">
+        {dialog?.kind === 'company.create' && <CommandForm submitLabel={org.add} onCancel={close} onDone={() => done(ui.companies.created)}
           build={data => ({ action: 'company.create', name: field(data, 'name'), slug: field(data, 'slug') })}>
-          <CompanyFields />
-        </CommandForm>
+          <NewCompanyFields />
+        </CommandForm>}
       </FormModal>
 
       <FormModal isOpen={dialog?.kind === 'company.edit'} onOpenChange={open => !open && close()} icon={Edit01}

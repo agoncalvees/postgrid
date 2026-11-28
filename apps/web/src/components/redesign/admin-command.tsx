@@ -30,7 +30,12 @@ export function useAdminCommand() {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(command),
       })
       const result = await response.json() as { ok?: boolean; code?: string; data?: AdminResult }
-      if (!response.ok || !result.ok) return { ok: false, message: adminErrorMessage(result.code) }
+      if (!response.ok || !result.ok) {
+        const message = command.action === 'company.create' && result.code === 'conflict'
+          ? 'Esse identificador já está em uso. Escolha outro para cadastrar a empresa.'
+          : adminErrorMessage(result.code)
+        return { ok: false, message }
+      }
       if (refresh) router.refresh()
       return { ok: true, data: result.data ?? {} }
     } catch {

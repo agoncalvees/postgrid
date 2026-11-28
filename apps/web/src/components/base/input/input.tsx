@@ -10,6 +10,8 @@ import { Tooltip, TooltipTrigger } from "@/components/base/tooltip/tooltip";
 import { cx, sortCx } from "@/utils/cx";
 
 export interface InputBaseProps extends Omit<AriaInputProps, "size"> {
+    /** Accessible names for the password visibility control. */
+    passwordVisibilityLabels?: { show: string; hide: string };
     /** Tooltip message on hover. */
     tooltip?: string;
     /** Whether the input is invalid. */
@@ -45,6 +47,7 @@ export interface InputBaseProps extends Omit<AriaInputProps, "size"> {
 
 export const InputBase = ({
     ref,
+    passwordVisibilityLabels,
     tooltip,
     shortcut,
     groupRef,
@@ -171,7 +174,7 @@ export const InputBase = ({
             {/* Password visibility toggle */}
             {type === "password" && (
                 <AriaButton
-                    aria-label="Toggle password visibility"
+                    aria-label={isPasswordVisible ? passwordVisibilityLabels?.hide ?? "Hide password" : passwordVisibilityLabels?.show ?? "Show password"}
                     onClick={() => setIsPasswordVisible(!isPasswordVisible)}
                     className={cx(
                         "absolute flex cursor-pointer items-center justify-center text-fg-quaternary transition duration-100 ease-linear hover:text-fg-quaternary_hover focus:text-fg-quaternary_hover focus:outline-hidden",

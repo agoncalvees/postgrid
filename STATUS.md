@@ -64,3 +64,31 @@ Base `62a68e9`. Branch local `codex/mvp-homologacao`. O host desta sessão é Wi
 
 - Neste Mac, `shellcheck`, `systemd-analyze` e Docker não estão instalados. Permanecem pendentes `shellcheck` e `systemd-analyze verify` em Debian 13, ensaio de instalação/restore/rollback, laboratório de protocolos e e2e com banco, servidor e credenciais fictícias. Não foi acessada infraestrutura real.
 - Nenhum commit novo dos agentes estava pendente após integrar os heads reportados (`pg-frontend 2d04d60`, `pg-infra 516e1f7`, `pg-qa 8d38391`). Próximo passo é executar HOMOLOGACAO.md quando o ambiente Debian/Docker e fixtures estiverem disponíveis.
+
+## Piloto visual V2 · 28/11/2026
+
+- A worktree `pg-redesign-evidencia`, na branch `pg-redesign-qa`, reúne App Shell, Visão geral, Empresas, modal Nova empresa e Auditoria. Claude implementou o shell e a Visão geral. O worker Codex implementou Empresas e o formulário. A integração incluiu o catálogo de auditoria, a gaveta, a coleta de uso e a revisão de acessibilidade.
+- A V1 foi executada a partir de `df6cbc4`. A [galeria local](.local/v2-evidence/index.html) apresenta 56 capturas em 1280 × 800, 1440 × 900, 1920 × 1080 e 390 × 844. O conjunto inclui instalação inicial, registros preenchidos, identificador duplicado e agente indisponível com coleta parcial. Os PNGs e relatórios de verificação ficam em `.local/v2-evidence/`.
+- A revisão encontrou sobreposição de colunas na Auditoria, contraste insuficiente no erro do formulário e métricas que ocupavam a primeira dobra móvel. O piloto incorpora as correções de largura, contraste, semântica da gaveta e ordem dos conteúdos.
+- Passaram lint com sete avisos preexistentes de imagens do Untitled UI, typecheck, build, 36 testes Vitest e `go vet`/ `go test`. O Playwright passou nos cinco testes de regressão e no fluxo de cadastro pelo modal, descoberta de domínios e ativação por convite. O teste adicional de Auditoria confirmou que nomes de outra instalação ficam indisponíveis. O axe registrou zero violações nas 22 verificações dos estados a 1440 e 390 px.
+- As capturas usam PostgreSQL administrativo isolado e respostas fictícias por mTLS em loopback. A escrita de e-mail fica desabilitada. A infraestrutura da TRIADE e o schema `mailserver` ficaram fora do laboratório.
+- O laboratório Docker de protocolos SMTP, IMAP, LMTP e Roundcube segue pendente neste host.
+- A propagação do padrão para as demais páginas depende da aprovação visual. As mudanças permanecem na worktree, sem publicação na main.
+
+## Postgrid V3 · Gate 1 · 28/11/2026
+
+- O [laboratório](http://127.0.0.1:3422/prototypes/postgrid-v3) demonstra Índice, Editorial e Estações nos contextos global e de empresa. Inclui detalhe navegável de empresa, auditoria com expansão inline e configuração inicial ilustrada. A rota retorna HTTP 404 no build padrão e funciona no build local com `POSTGRID_V3_PREVIEW=1`.
+- A [revisão do Gate 1](docs/postgrid-v3/gate-1.md) reúne a comparação, as fontes, a matriz de interações, 30 capturas V3 e seis novas capturas de baseline V2. O [inventário de arte](docs/postgrid-v3/arte.md) contém os três originais do ImageGen, as versões web e os prompts. A fundação está condicionada ao Gate 1 no run `run_afa5a1938652` do Orca.
+- Passaram lint com sete avisos preexistentes do Untitled UI, typecheck, build, 36 testes Vitest, `go vet`, `go test` e cinco testes Playwright no build novo. A primeira execução contra o processo anterior da V2 falhou em inventário e TOTP. A execução no build novo passou os dois fluxos. O [laboratório V3](docs/postgrid-v3/evidencias/verificacao.json) passou 92 verificações de estado e layout em 320, 390, 1280 e 1440 px, com 32 execuções axe sem violações.
+- O laboratório de protocolos SMTP, IMAP, LMTP e Roundcube segue pendente neste host sem Docker. A direção visual, os assets P0 e a migração dependem das aprovações previstas.
+- A navegação **Índice** foi aprovada e registrada em [DESIGN.md](DESIGN.md). A revisão rejeitou as três pranchas iniciais e definiu a linguagem Swiss Technical com identidade do Postgrid. [Estudos, prompts e capturas](docs/postgrid-v3/arte-swiss-technical.md)
+- A segunda rodada passou lint com os mesmos sete avisos do Untitled UI, typecheck, build, 36 testes Vitest, Go e cinco testes Playwright. A [verificação do laboratório](docs/postgrid-v3/evidencias/swiss-technical/verificacao.json) cobre 108 estados, 36 execuções axe sem violações e 38 capturas. O Gate 1 de arte no Orca aguarda a escolha entre Corte modular e Camadas axonométricas para liberar a fundação.
+
+## Postgrid V3 · Pilotos e Gate 2
+
+- O Gate 1 aprovou **Índice + Swiss Technical, Corte modular**. A V3 roda em `pg-v3-pilotos`, com a V2 e o explorador preservados na worktree `pg-redesign-evidencia`. [Dossiê dos pilotos](docs/postgrid-v3/gate-2.md)
+- O Gemini entregou as duas visões gerais e a configuração inicial. O Sonnet entregou a exploração de Empresas e Auditoria. A cota do Sonnet foi atingida no retorno da revisão. O coordenador preservou o checkpoint, restringiu os campos do detalhe por papel e integrou a expansão com tabela semântica e foco retido.
+- O [pacote P0](docs/postgrid-v3/arte-p0.md) tem quatro originais PNG e quatro WebP para login, primeiro servidor, instalação pronta para vincular domínios e primeiros passos da empresa. A validação usa PostgreSQL de laboratório e agente mTLS local, com escrita de e-mail desativada.
+- A primeira rodada autenticada encontrou uma falha de serialização de ícones React e seletores antigos no Playwright. As correções foram exercitadas no build dos pilotos. Em uma tentativa inicial de captura, o snapshot de erro do Playwright mostrou uma senha fictícia do laboratório. O capturador passou a limpar o campo e registrar apenas o status HTTP se o login falhar.
+- O Gate 2 `gate_7af2ee4592f5` do Orca condiciona a migração restante à aprovação visual. Os protocolos SMTP, IMAP, LMTP e Roundcube continuam pendentes neste host sem Docker.
+- Validação final dos pilotos: lint com sete avisos preexistentes, typecheck, build, 36 Vitest, Go e sete Playwright aprovados. As 28 capturas em 390, 1280 e 1440 px incluem estados preenchidos, vazios e de falha. O axe executou 19 verificações sem violações. [Evidência](docs/postgrid-v3/evidencias/pilotos/verificacao.json)

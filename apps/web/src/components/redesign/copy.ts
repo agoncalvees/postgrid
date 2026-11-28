@@ -16,8 +16,6 @@ export const redesignCopy = {
   overview: {
     companiesScope: 'Escopo da conta',
     domainsHint: (servers: number) => servers === 1 ? 'Em 1 servidor' : `Em ${servers} servidores`,
-    serversHealthy: (ok: number, total: number) => `${ok} de ${total} com agente disponível`,
-    open: 'Abrir',
   },
   companies: {
     tabs: 'Seções de empresas',

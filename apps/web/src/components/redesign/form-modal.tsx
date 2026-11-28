@@ -17,8 +17,8 @@ export function FormModal({ isOpen, onOpenChange, title, description, icon, dest
   destructive?: boolean
   children: ReactNode
 }) {
-  return <ModalOverlay isOpen={isOpen} onOpenChange={onOpenChange} isDismissable className="backdrop-blur-none">
-    <Modal className="sm:max-w-120">
+  return <ModalOverlay isOpen={isOpen} onOpenChange={onOpenChange} isDismissable className="bg-overlay/55 duration-200 backdrop-blur-none motion-reduce:animate-none">
+    <Modal className="duration-200 motion-reduce:animate-none sm:max-w-120">
       <Dialog>
         <div className="relative w-full p-4 pt-5 sm:p-6">
           <CloseButton label={redesignCopy.dialog.close} className="absolute top-3 right-3" size="md" />
