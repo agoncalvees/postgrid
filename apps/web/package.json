@@ -10,13 +10,14 @@
     "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "5.3.0",
+    "@hookform/resolvers": "^5",
     "@postgrid/contracts": "workspace:*",
     "@postgrid/database": "workspace:*",
-    "@fontsource/barlow": "^5",
-    "@fontsource/source-sans-3": "^5",
-    "@hookform/resolvers": "^5",
     "@tanstack/react-query": "^5",
     "@tanstack/react-table": "^8",
+    "@untitledui/file-icons": "0.0.9",
+    "@untitledui/icons": "0.0.23",
     "better-auth": "^1.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -25,6 +26,8 @@
     "next": "^16",
     "postgres": "^3.4",
     "react": "^19.2",
+    "react-aria": "3.52.1",
+    "react-aria-components": "1.21.1",
     "react-dom": "^19.2",
     "react-hook-form": "^7",
     "server-only": "^0.0.1",
@@ -33,9 +36,12 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@tailwindcss/typography": "0.5.20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "tailwindcss": "^4",
+    "tailwindcss-animate": "1.0.7",
+    "tailwindcss-react-aria-components": "2.2.0",
     "tsx": "^4",
     "typescript": "~5.9.3"
   }

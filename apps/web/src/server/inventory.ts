@@ -1,12 +1,13 @@
 import 'server-only'
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm'
 import { audit, company, domain, inventoryQuota, mailServer, organization } from '@postgrid/database/schema'
-import type { inventoryQuery } from '@postgrid/contracts'
-import type { z } from 'zod'
+import { overviewSummary, type inventoryQuery } from '@postgrid/contracts'
+import { z } from 'zod'
 import type { Actor } from './access'
 import { can } from './permissions'
 import { database } from './db'
-import { readAgent } from './agent'
+import { callAgent, readAgent, type AgentEndpoint } from './agent'
+import { writeAvailability } from './mail-policy'
 
 export function listCompanies(actor: Actor) {
   return database().select({ id: company.id, name: organization.name, slug: organization.slug })
@@ -84,4 +85,51 @@ export async function listMailboxes(actor: Actor, query: z.output<typeof invento
   }
   await db.insert(audit).values({ ...event, outcome: 'success' })
   return { kind: 'ok', data } as const
+}
+
+const agentHealth = z.strictObject({ status: z.literal('ok'), writes: z.boolean() })
+type Health = { health: 'ok' | 'read_only' | 'unavailable'; checkedAt: string }
+const healthCache = new Map<string, { expiresAt: number; result: Promise<Health> }>()
+
+async function serverHealth(endpoint: AgentEndpoint, serverId: string): Promise<Health> {
+  const key = `${serverId}|${endpoint.agentUrl}|${endpoint.certificatePin}`
+  const cached = healthCache.get(key)
+  if (cached && cached.expiresAt > Date.now()) return cached.result
+  const result = callAgent(endpoint, '/v1/health', { timeout: 2500 }).then(value => {
+    const parsed = agentHealth.parse(value)
+    return { health: parsed.writes ? 'ok' : 'read_only', checkedAt: new Date().toISOString() } as const
+  }).catch(() => ({ health: 'unavailable', checkedAt: new Date().toISOString() } as const))
+  healthCache.set(key, { expiresAt: Date.now() + 15_000, result })
+  if (healthCache.size > 256) {
+    const first = healthCache.keys().next().value
+    if (first) healthCache.delete(first)
+  }
+  return result
+}
+
+export async function operationalOverview(actor: Actor) {
+  const db = database()
+  const [companies, domains, servers, events] = await Promise.all([
+    listCompanies(actor), listDomains(actor), listServers(actor), can(actor.role, 'audit') ? listAudit(actor) : Promise.resolve(null),
+  ])
+  const visibleServerIds = servers ? null : [...new Set(domains.map(item => item.serverId))]
+  const serverEndpoints = await db.select({
+    id: mailServer.id, name: mailServer.name, agentUrl: mailServer.agentUrl, certificatePin: mailServer.certificatePin,
+  }).from(mailServer).where(and(eq(mailServer.providerId, actor.provider.id),
+    visibleServerIds === null ? undefined : inArray(mailServer.id, visibleServerIds))).orderBy(asc(mailServer.name)).limit(500)
+  const domainsPerServer = new Map<string, number>()
+  for (const item of domains) domainsPerServer.set(item.serverId, (domainsPerServer.get(item.serverId) ?? 0) + 1)
+  const health = await Promise.all(serverEndpoints.map(server => serverHealth(server, server.id)))
+  const agentReadOnly = health.some(item => item.health === 'read_only')
+  const agentUnavailable = health.some(item => item.health === 'unavailable')
+  return overviewSummary.parse({
+    writes: writeAvailability(actor.role, actor.companies, process.env.POSTGRID_MAIL_WRITES === '1', agentReadOnly, agentUnavailable),
+    scope: { companies: actor.companies === null ? 'all' : companies.length },
+    servers: (servers ? serverEndpoints : []).map((server, index) => ({
+      id: server.id, name: server.name, domains: domainsPerServer.get(server.id) ?? 0,
+      health: health[index].health, checkedAt: health[index].checkedAt,
+    })),
+    domains: domains.length,
+    lastAudit: events?.[0] ? { at: events[0].time.toISOString(), outcome: events[0].result } : null,
+  })
 }

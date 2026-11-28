@@ -2,6 +2,23 @@
 
 Este roteiro é para segunda-feira, 30/11/2026, com os responsáveis pela infraestrutura, pelo e-mail e pelo Postgrid. Use a release identificada por commit e digests e registre versão, evidência, responsável, horário e aprovação em cada etapa. Consulte o [status de desenvolvimento](../STATUS.md) para as evidências já produzidas. Os itens seguintes aguardam validação no ambiente presencial.
 
+## Preparação da sessão e registro
+
+- [ ] Confirme Debian 13 (`trixie`), `x86_64` e `amd64` com `cat /etc/os-release`, `uname -m` e `dpkg --print-architecture`. Registre as saídas e compare com AMD64; divergência bloqueia a sessão.
+- [ ] Registre as versões de `docker --version`, `docker compose version`, `go version`, `systemctl --version`, `mariadb --version`, `postfix -v`, `dovecot --version` e Roundcube, além dos digests das imagens usadas. Não imprima arquivos de ambiente ou segredos.
+- [ ] Crie o diretório protegido e o índice da sessão:
+
+```bash
+sudo install -d -m 0700 -o "$USER" -g "$(id -gn)" /var/lib/postgrid/homologacao/2026-11-30
+umask 077
+date --iso-8601=seconds | tee /var/lib/postgrid/homologacao/2026-11-30/inicio.txt
+git rev-parse HEAD | tee /var/lib/postgrid/homologacao/2026-11-30/release.txt
+docker image ls --digests --format '{{.Repository}}:{{.Tag}} {{.Digest}}' > /var/lib/postgrid/homologacao/2026-11-30/imagens.txt
+```
+
+  Em cada etapa, anote `APROVADO`, `REPROVADO` ou `BLOQUEADO`, responsável, horário, comando, resultado resumido e caminho da evidência. Remova segredos e dados pessoais dos registros. Não salve senhas, tokens, DSNs, hashes, chaves ou conteúdo de mensagens.
+- [ ] Se um resultado divergir, execute o rollback da etapa, registre o ponto de retorno e obtenha autorização antes de repetir uma escrita.
+
 ## 1. Verificações somente leitura
 
 - [ ] Confirme autorização para o host, período, observações permitidas e responsáveis. Registre os contatos para escalonamento e o ponto de retorno.
@@ -11,8 +28,10 @@ Este roteiro é para segunda-feira, 30/11/2026, com os responsáveis pela infrae
 - [ ] Confirme resolução DNS, rotas privadas, relógio, porta, PKI e estado de carga e armazenamento. Combine o domínio e a caixa de teste, o remetente e o destinatário autorizados. Valide em ambiente isolado o backup e a restauração antes de autorizar instalação ou escrita.
 
 ```bash
-bash infrastructure/deploy/preflight-agent.sh
+sudo bash infrastructure/deploy/preflight-agent.sh
 ```
+
+- [ ] **Aprovação:** preflight sem falhas, versões e configurações compatíveis, backup restaurado em instância isolada e continuidade de e-mail aprovada. Salve o resumo sanitizado em `preflight.txt`. **Rollback:** não instale; corrija a divergência fora da janela e repita o preflight após nova autorização.
 
 ## 2. Instalação autorizada do agente
 
@@ -20,16 +39,19 @@ bash infrastructure/deploy/preflight-agent.sh
 - [ ] Provisione somente a credencial leitora, pin, certificados e escopos locais aprovados. Valide a unidade systemd e o firewall antes de iniciar. Siga o [procedimento de instalação](DEPLOY.md#instalar-o-agente-em-modo-somente-leitura).
 - [ ] Confirme `writes:false` no health mTLS após o início e após reiniciar o agente. Revise as condições que um processo sem privilégios recebe na unidade.
 - [ ] Confirme que Postfix, Dovecot e Roundcube conservam suas versões, configurações e disponibilidade. Valide o serviço de e-mail enquanto painel e agente estiverem parados em uma janela aprovada.
+- [ ] **Aprovação:** unidade válida e ativa; health mTLS HTTP 200 informa `writes:false`; serviços de e-mail mantêm versões e disponibilidade. Registre as saídas resumidas de `systemd-analyze verify`, `systemctl is-active` e health em `agente.txt`, sem certificados ou chaves. **Rollback:** `sudo systemctl disable --now postgrid-agent.service`, feche a regra do agente e siga [reverter a integração](ROLLBACK.md#reverter), preservando recibos e configuração.
 
 ## 3. Conexão com o painel
 
 - [ ] Suba a release do painel com escritas de e-mail desabilitadas. Confira TLS do ingresso, health do PostgreSQL, sessão do master com segundo fator, origem HTTPS e rede privada.
 - [ ] Cadastre a origem, o pin e o servidor pelo master. Faça o teste de conectividade com mTLS e confirme a rejeição de certificado incompatível em escopo isolado. Verifique que a porta do agente fica acessível somente pelo caminho autorizado.
 - [ ] Execute as verificações de atualização, reinicialização, backup, restauração e rollback do painel em host isolado com os artefatos da release. Defina a versão segura para retorno.
+- [ ] **Comandos e aprovação:** execute `pgc ps`, `pgc exec proxy nginx -t` e `curl --fail --silent --show-error --max-time 5 "https://$PAINEL_HOST/api/health"`. Esperado: proxy válido e health HTTP 200 com `{"status":"ok"}`. Registre status e horário em `painel.txt`. **Rollback:** `pgc stop proxy web`, restaure o digest anterior compatível conforme [atualizar e reverter](ROLLBACK.md#atualizar), depois `pgc up -d --wait web proxy`. Preserve o volume PostgreSQL.
 
 ## 4. Consulta do inventário real
 
 - [ ] Descubra e vincule somente os domínios aprovados. Confira a correspondência de ID legado e nome, inclusive quando dois servidores usarem o mesmo ID.
+- [ ] **Aprovação:** master, operador e gestor recebem apenas o escopo previsto; URL/corpo adulterados, vínculo revogado e origem indevida são recusados. Confirme saúde e entrega SMTP/IMAP com painel e agente parados em janela aprovada. Registre códigos HTTP e conclusão em `inventario.txt`. **Rollback:** não habilite escritas; restaure vínculo aprovado e retorne o agente à leitura.
 - [ ] Valide o inventário como master, operador e gestor. Exercite URL e corpo modificados, domínio de outro cliente, vínculo removido e sessão de gestor revogada. Registre o resultado e a auditoria sem dados sensíveis.
 - [ ] Em janela aprovada, comprove que perda de agente, rota ou conexão de leitura apresenta indisponibilidade no painel e que a leitura volta após a recuperação. Simule falhas do banco de e-mail apenas em ambiente isolado. Confira a continuidade do fluxo de e-mail durante a parada do Postgrid.
 
@@ -42,9 +64,11 @@ bash infrastructure/deploy/preflight-agent.sh
 - [ ] Crie, altere e remova um alias individual autorizado. Comprove a entrega SMTP, a rejeição de destino inválido, o bloqueio de ciclos e o impedimento de encaminhamento externo para gestor.
 - [ ] Se a coleta estiver liberada, receba mensagens e compare o consumo na caixa, no domínio, na empresa e no servidor com a medição no volume. Revise a última atualização e o acesso restrito ao Maildir.
 - [ ] Exercite duplicidade, concorrência, recusa de escrita pelo operador e proteção entre domínios e servidores. No ensaio de perda de resposta, reconcilie pelo identificador e compare com o estado resultante antes de autorizar nova operação.
+- [ ] **Aprovação:** operações autorizadas geram recibo durável; SMTP entrega via Postfix/LMTP; IMAP e Roundcube autenticam; novas sessões após suspensão falham; registre à parte o comportamento da sessão IMAP já aberta. Ciclos, destinos inválidos e outro escopo são recusados. Salve UUIDs fictícios, recibos sem segredo, tempos e observações em `escrita.txt`. **Rollback:** pause escrita nas duas pontas, preserve recibos, reconcilie UUIDs e reverta somente caixas/aliases de teste autorizados. Não reverta mensagens já entregues nem restaure banco de e-mail de produção.
 
 ## 6. Liberação gradual
 
 - [ ] Revise as evidências com os responsáveis por e-mail, segurança e operação. Registre quais funções, domínios, identidades e servidores foram aprovados.
 - [ ] Libere o escopo em lotes autorizados, com observação de disponibilidade, falhas de autenticação, entrega e auditoria. Estabeleça responsável e prazo por pendência.
 - [ ] Se houver perda de confiança nos escopos, recibos, integridade ou disponibilidade, pause escritas nas duas pontas e siga o [procedimento de reversão](ROLLBACK.md#reverter).
+- [ ] **Aprovação:** responsáveis de e-mail, segurança e operação aprovam cada escopo; pendências têm responsável e prazo; o índice de evidências fica em `/var/lib/postgrid/homologacao/2026-11-30/indice.txt`. Registre decisão e horário em `encerramento.txt`. **Rollback:** mantenha escrita desligada, preserve recibos e logs, reverta painel/agente pela etapa aplicável e só retome tráfego após aprovação.

@@ -3,7 +3,7 @@ services:
     environment:
       POSTGRID_AGENT_ENDPOINTS: https://agent:8443
   mariadb:
-    image: mariadb:11.8.6
+    image: mariadb:11.8.6@sha256:78a5047d3ba33975f183f183c2464cc7f1eab13ec8667e57cc9a5821d6da7577
     environment:
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?configure demo}
       MAIL_READER_PASSWORD: ${MAIL_READER_PASSWORD:?configure demo}

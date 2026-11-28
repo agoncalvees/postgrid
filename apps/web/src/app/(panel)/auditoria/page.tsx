@@ -1,21 +1,25 @@
 import { notFound } from 'next/navigation'
-import { Catalog } from '@/components/catalog'
+import { Suspense } from 'react'
+import { AuditTrail } from '@/components/redesign/audit-trail'
 import { PageHeading } from '@/components/page-heading'
-import { locale, messages } from '@/i18n/pt-BR'
+import { messages } from '@/i18n/pt-BR'
 import { requireActor } from '@/server/access'
-import { listAudit } from '@/server/inventory'
+import { auditPresentation } from '@/server/audit-presentation'
+import type { Actor } from '@/server/access'
+import { can } from '@/server/permissions'
+import { AuditSkeleton } from './audit-skeleton'
 
 const page = messages.pages.audit
-const labels = messages.labels
-const outcomes: Record<string, string> = { success: labels.success, denied: labels.denied, unavailable: labels.unavailable }
 export const metadata = { title: page.title }
 
 export default async function Audit() {
-  const events = await listAudit(await requireActor())
+  const actor = await requireActor()
+  if (!can(actor.role, 'audit')) notFound()
+  return <><PageHeading {...page} /><Suspense fallback={<AuditSkeleton />}><Events actor={actor} /></Suspense></>
+}
+
+async function Events({ actor }: { actor: Actor }) {
+  const events = await auditPresentation(actor)
   if (!events) notFound()
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'medium', timeZone: 'UTC' })
-  return <><PageHeading {...page} /><Catalog title={page.title}
-    headings={[`${labels.date} (UTC)`, labels.actor, labels.action, labels.target, labels.result]}
-    rows={events.map(event => ({ id: event.id, cells: [date.format(event.time), event.actor,
-      event.action === 'mailboxes.read' ? labels.read : event.action, event.target, outcomes[event.result] ?? event.result] }))} /></>
+  return <AuditTrail events={events.map(event => ({ ...event, time: event.time.toISOString() }))} />
 }

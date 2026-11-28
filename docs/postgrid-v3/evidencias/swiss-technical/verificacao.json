@@ -1,0 +1,692 @@
+{
+  "captures": [
+    "indice-global-1440.png",
+    "indice-empresa-1440.png",
+    "indice-cliente-1440.png",
+    "indice-auditoria-1440.png",
+    "indice-onboarding-1440.png",
+    "indice-falha-1440.png",
+    "editorial-global-1440.png",
+    "editorial-empresa-1440.png",
+    "editorial-cliente-1440.png",
+    "editorial-auditoria-1440.png",
+    "editorial-onboarding-1440.png",
+    "editorial-falha-1440.png",
+    "estacoes-global-1440.png",
+    "estacoes-empresa-1440.png",
+    "estacoes-cliente-1440.png",
+    "estacoes-auditoria-1440.png",
+    "estacoes-onboarding-1440.png",
+    "estacoes-falha-1440.png",
+    "corte-modular-global-1440.png",
+    "corte-modular-empresa-1440.png",
+    "camadas-axonometricas-global-1440.png",
+    "camadas-axonometricas-empresa-1440.png",
+    "indice-global-1280.png",
+    "editorial-global-1280.png",
+    "estacoes-global-1280.png",
+    "indice-global-390.png",
+    "indice-cliente-390.png",
+    "indice-auditoria-390.png",
+    "editorial-global-390.png",
+    "editorial-cliente-390.png",
+    "estacoes-global-390.png",
+    "estacoes-cliente-390.png",
+    "estacoes-auditoria-densa-390.png",
+    "caixas-dados-extremos-390.png",
+    "corte-modular-global-390.png",
+    "corte-modular-empresa-390.png",
+    "camadas-axonometricas-global-390.png",
+    "camadas-axonometricas-empresa-390.png"
+  ],
+  "findings": [
+    {
+      "label": "indice-global",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "indice-empresa",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "indice-cliente",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "indice-auditoria",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "indice-auditoria-densa",
+      "width": 1440,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-onboarding",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "indice-falha",
+      "width": 1440,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-global",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "editorial-empresa",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "editorial-cliente",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "editorial-auditoria",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "editorial-auditoria-densa",
+      "width": 1440,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-onboarding",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "editorial-falha",
+      "width": 1440,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-global",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "estacoes-empresa",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "estacoes-cliente",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "estacoes-auditoria",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "estacoes-auditoria-densa",
+      "width": 1440,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-onboarding",
+      "width": 1440,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "estacoes-falha",
+      "width": 1440,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "caixas-dados-extremos",
+      "width": 1440,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "pranchas",
+      "width": 1440,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "corte-modular-global",
+      "width": 1440,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "corte-modular-empresa",
+      "width": 1440,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "camadas-axonometricas-global",
+      "width": 1440,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "camadas-axonometricas-empresa",
+      "width": 1440,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-global",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-empresa",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-cliente",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-auditoria",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-auditoria-densa",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-onboarding",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-falha",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-global",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-empresa",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-cliente",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-auditoria",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-auditoria-densa",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-onboarding",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-falha",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-global",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-empresa",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-cliente",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-auditoria",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-auditoria-densa",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-onboarding",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-falha",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "caixas-dados-extremos",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "pranchas",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "corte-modular-global",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "corte-modular-empresa",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "camadas-axonometricas-global",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "camadas-axonometricas-empresa",
+      "width": 1280,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-global",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "indice-empresa",
+      "width": 390,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-cliente",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "indice-auditoria",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "indice-auditoria-densa",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "indice-onboarding",
+      "width": 390,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-falha",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "editorial-global",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "editorial-empresa",
+      "width": 390,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-cliente",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "editorial-auditoria",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "editorial-auditoria-densa",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "editorial-onboarding",
+      "width": 390,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-falha",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "estacoes-global",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "estacoes-empresa",
+      "width": 390,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-cliente",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "estacoes-auditoria",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "estacoes-auditoria-densa",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "estacoes-onboarding",
+      "width": 390,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-falha",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "caixas-dados-extremos",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "pranchas",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "corte-modular-global",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "corte-modular-empresa",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "camadas-axonometricas-global",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "camadas-axonometricas-empresa",
+      "width": 390,
+      "violations": [],
+      "accessibility": true
+    },
+    {
+      "label": "indice-global",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-empresa",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-cliente",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-auditoria",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-auditoria-densa",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-onboarding",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "indice-falha",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-global",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-empresa",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-cliente",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-auditoria",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-auditoria-densa",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-onboarding",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "editorial-falha",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-global",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-empresa",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-cliente",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-auditoria",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-auditoria-densa",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-onboarding",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "estacoes-falha",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "caixas-dados-extremos",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "pranchas",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "corte-modular-global",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "corte-modular-empresa",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "camadas-axonometricas-global",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    },
+    {
+      "label": "camadas-axonometricas-empresa",
+      "width": 320,
+      "violations": [],
+      "accessibility": false
+    }
+  ]
+}

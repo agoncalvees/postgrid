@@ -33,7 +33,7 @@ test('ativa TOTP, exige o segundo fator e permite desativá-lo', async ({ page }
     await page.getByRole('button', { name: 'Entrar' }).click()
   }
   await signIn()
-  await page.getByRole('link', { name: 'Configurações' }).click()
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Segurança da conta', exact: true }).click()
   await page.getByLabel('Senha').fill(password)
   await page.getByRole('button', { name: 'Iniciar configuração' }).click()
   const secret = await page.getByLabel('Chave do autenticador').inputValue()
@@ -54,7 +54,7 @@ test('ativa TOTP, exige o segundo fator e permite desativá-lo', async ({ page }
   await page.getByLabel('Código de recuperação').fill(backup)
   await page.getByRole('button', { name: 'Verificar código' }).click()
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible()
-  await page.getByRole('link', { name: 'Configurações' }).click()
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Segurança da conta', exact: true }).click()
   await page.getByLabel('Senha').fill(password)
   await page.getByRole('button', { name: 'Desativar' }).click()
   await expect(page.getByText('Desativada', { exact: true })).toBeVisible()

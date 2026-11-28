@@ -1,0 +1,170 @@
+[
+  {
+    "png": "login-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "visao-global-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "empresas-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "detalhe-empresa-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "auditoria-inline-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "visao-empresa-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "onboarding-inicial-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "empresas-vazio-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "visao-coleta-indisponivel-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "login-1280.png",
+    "width": 1280,
+    "runAxe": false,
+    "violations": []
+  },
+  {
+    "png": "visao-global-1280.png",
+    "width": 1280,
+    "runAxe": false,
+    "violations": []
+  },
+  {
+    "png": "empresas-1280.png",
+    "width": 1280,
+    "runAxe": false,
+    "violations": []
+  },
+  {
+    "png": "detalhe-empresa-1280.png",
+    "width": 1280,
+    "runAxe": false,
+    "violations": []
+  },
+  {
+    "png": "auditoria-inline-1280.png",
+    "width": 1280,
+    "runAxe": false,
+    "violations": []
+  },
+  {
+    "png": "visao-empresa-1280.png",
+    "width": 1280,
+    "runAxe": false,
+    "violations": []
+  },
+  {
+    "png": "onboarding-inicial-1280.png",
+    "width": 1280,
+    "runAxe": false,
+    "violations": []
+  },
+  {
+    "png": "empresas-vazio-1280.png",
+    "width": 1280,
+    "runAxe": false,
+    "violations": []
+  },
+  {
+    "png": "visao-coleta-indisponivel-1280.png",
+    "width": 1280,
+    "runAxe": false,
+    "violations": []
+  },
+  {
+    "png": "login-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "visao-global-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "navegacao-mobile-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "empresas-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "detalhe-empresa-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "auditoria-inline-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "visao-empresa-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "onboarding-inicial-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "empresas-vazio-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "visao-coleta-indisponivel-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  }
+]

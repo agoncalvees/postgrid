@@ -9,8 +9,12 @@ import type { z } from 'zod'
 
 export type AgentEndpoint = { agentUrl: string; certificatePin: string }
 
-export class AgentHttpError extends Error {
-  constructor(readonly status: number) { super('Resposta HTTP do agente') }
+export class AgentUnavailableError extends Error {
+  constructor() { super('Agente indisponível') }
+}
+
+export class AgentHttpError extends AgentUnavailableError {
+  constructor(readonly status: number) { super() }
 }
 
 async function credentials() {
@@ -20,7 +24,7 @@ async function credentials() {
   return { ca, cert, key }
 }
 
-export async function callAgent(endpoint: AgentEndpoint, path: string, options: {
+async function requestAgent(endpoint: AgentEndpoint, path: string, options: {
   query?: Record<string, string | number | undefined>
   body?: unknown
   timeout?: number
@@ -66,6 +70,19 @@ export async function callAgent(endpoint: AgentEndpoint, path: string, options: 
     req.end(body)
   })
   return JSON.parse(raw) as unknown
+}
+
+export async function callAgent(endpoint: AgentEndpoint, path: string, options: {
+  query?: Record<string, string | number | undefined>
+  body?: unknown
+  timeout?: number
+} = {}) {
+  try {
+    return await requestAgent(endpoint, path, options)
+  } catch (cause) {
+    if (cause instanceof AgentUnavailableError) throw cause
+    throw new AgentUnavailableError()
+  }
 }
 
 export async function readAgent(endpoint: AgentEndpoint, query: z.input<typeof mailboxQuery>) {

@@ -1,19 +1,18 @@
-import { CompanyAdministration } from '@/components/admin/companies'
-import { listAdminDirectory } from '@/server/admin-store'
-import { Catalog } from '@/components/catalog'
-import { PageHeading } from '@/components/page-heading'
+import { CompaniesWorkspace } from '@/components/admin/companies'
 import { messages } from '@/i18n/pt-BR'
 import { requireActor } from '@/server/access'
+import { listAdminDirectory } from '@/server/admin-store'
 import { listCompanies } from '@/server/inventory'
 
-const page = messages.pages.companies
-export const metadata = { title: page.title }
+export const metadata = { title: messages.pages.companies.title }
 
 export default async function Companies() {
   const actor = await requireActor()
   const companies = await listCompanies(actor)
+  // Somente o master recebe o diretório de gestores; o servidor também recusa comandos de outros papéis.
   const directory = actor.role === 'master' ? await listAdminDirectory(actor) : null
-  return <><PageHeading {...page} /><Catalog title={page.title}
-    headings={[messages.labels.name, messages.labels.identifier]}
-    rows={companies.map(company => ({ id: company.id, cells: [company.name, company.slug] }))} />{directory && <CompanyAdministration companies={companies} managers={directory.managers} invites={directory.invites.map(item => ({ ...item, expiresAt: item.expiresAt.toISOString() }))} />}</>
+  return <CompaniesWorkspace
+    companies={companies.map(({ id, name, slug }) => ({ id, name, slug }))}
+    managers={directory?.managers ?? null}
+    invites={directory?.invites.map(item => ({ ...item, expiresAt: item.expiresAt.toISOString() })) ?? null} />
 }

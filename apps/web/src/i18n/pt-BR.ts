@@ -11,7 +11,7 @@ export const messages = {
     domains: { title: 'Domínios', description: 'Domínios vinculados a empresas e servidores.' },
     mailboxes: { title: 'Caixas postais', description: 'Consulte as contas e a situação de acesso por domínio.' },
     servers: { title: 'Servidores', description: 'Servidores de e-mail registrados nesta instalação.' },
-    audit: { title: 'Auditoria', description: 'Últimas 100 consultas ao inventário de caixas postais.' },
+    audit: { title: 'Auditoria', description: 'Acompanhe alterações administrativas e operações de e-mail registradas na instalação.' },
     settings: { title: 'Configurações', description: 'Gerencie a autenticação da sua conta no painel.' },
   },
   labels: {

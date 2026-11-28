@@ -101,6 +101,17 @@ sudo bash infrastructure/deploy/install-agent.sh --confirm-install \
 
 Preencha `/etc/postgrid-agent/agent.env` com o IP privado e porta de `AGENT_LISTEN`, o pin do painel e `MAIL_DOMAIN_SCOPES` no formato `id:nome,id:nome`. Use IDs e nomes obtidos por pessoa autorizada no servidor correspondente. Liste até 512 pares únicos. Instale os arquivos a seguir como `root:root`, modo `0600`, em `/etc/postgrid-agent/secrets/`.
 
+O unit base executa como `postgrid-agent`, sem privilégios, e mantém `/var/vmail` inacessível. A leitura de snapshots de armazenamento é opt-in e exige validação da política de acesso no Debian alvo. Para habilitá-la, conceda ao usuário `postgrid-agent` somente leitura e travessia necessárias por ACL revisada pela equipe de e-mail e crie `/etc/systemd/system/postgrid-agent.service.d/30-storage.conf` com:
+
+```ini
+[Service]
+InaccessiblePaths=
+ReadOnlyPaths=/var/vmail
+Environment=AGENT_MAIL_ROOT=/var/vmail
+```
+
+O drop-in remove o bloqueio do unit base apenas para a instalação aprovada e mantém a árvore somente leitura. Recarregue o systemd e reinicie o agente; teste permissões em caixas atuais e recém-criadas conforme [Acesso opcional ao Maildir](SEGURANCA.md#acesso-opcional-ao-maildir). Mantenha o agente fora do grupo `vmail` e não conceda acesso a arquivos de mensagem ou escrita.
+
 | Arquivo | Conteúdo |
 | --- | --- |
 | `panel-ca.pem` | CA que valida o cliente mTLS do painel |

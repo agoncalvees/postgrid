@@ -7,7 +7,7 @@ import type { Actor } from './access'
 import { AgentHttpError, callAgent } from './agent'
 import { database } from './db'
 import { findMailDomain } from './inventory'
-import { canWriteMail } from './mail-policy'
+import { canWriteMail, writeAvailability } from './mail-policy'
 
 type Input = z.output<typeof mailMutation>
 type Receipt = z.output<typeof panelOperationReceipt>
@@ -15,6 +15,10 @@ type Row = typeof mailOperation.$inferSelect
 
 export function mailWritesEnabled(actor: Actor) {
   return canWriteMail(actor.role, actor.companies, process.env.POSTGRID_MAIL_WRITES === '1')
+}
+
+export function mailWriteState(actor: Actor, agentReadOnly = false, agentUnavailable = false) {
+  return writeAvailability(actor.role, actor.companies, process.env.POSTGRID_MAIL_WRITES === '1', agentReadOnly, agentUnavailable)
 }
 
 function auditEvent(actor: Actor, action: string, target: string, outcome: string) {
@@ -64,7 +68,12 @@ export async function runMailOperation(actor: Actor, input: Input) {
   } : 'mailboxId' in input ? { mailboxId: input.mailboxId } : {}
   const target = fields.email ?? fields.source ?? String(identity.aliasId ?? identity.mailboxId)
   const context = { id: input.operation, serverId: input.server, domainName: input.domain, target }
-  if (!mailWritesEnabled(actor)) {
+  const writeState = mailWriteState(actor)
+  if (writeState === 'installation_disabled') {
+    await db.insert(audit).values(auditEvent(actor, input.action, auditTarget(context), 'denied'))
+    return { kind: 'disabled' } as const
+  }
+  if (writeState === 'role_denied') {
     await db.insert(audit).values(auditEvent(actor, input.action, auditTarget(context), 'denied'))
     return { kind: 'forbidden' } as const
   }
@@ -93,9 +102,11 @@ export async function runMailOperation(actor: Actor, input: Input) {
     } }), created.id)
   } catch (error) {
     const certain = error instanceof AgentHttpError && [400, 403, 404].includes(error.status)
+    const code = error instanceof AgentHttpError && error.status === 403 ? 'writes_disabled' :
+      error instanceof AgentHttpError && error.status === 404 ? 'scope_missing' : 'agent_rejected'
     receipt = certain
-      ? { operation: created.id, status: 'rejected', code: 'agent_rejected', resourceId: null }
-      : { operation: created.id, status: 'indeterminate', code: null, resourceId: null }
+      ? { operation: created.id, status: 'rejected', code, resourceId: null }
+      : { operation: created.id, status: 'indeterminate', code: 'agent_unavailable', resourceId: null }
   }
   return { kind: 'ok', receipt: await setOutcome(actor, created, receipt) } as const
 }

@@ -5,18 +5,22 @@ import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { messages } from '@/i18n/pt-BR'
 import { mailManagement } from '@/i18n/mail-management'
-import { MailboxActions, OperationNotice, type MailboxDialog, type OperationResult } from './mailbox-actions'
+import { feedback } from '@/i18n/feedback'
+import { readJSON } from '@/lib/request-feedback'
+import { MailboxActions, OperationNotice, type MailboxDialog, type OperationResult, type OperationSubject } from './mailbox-actions'
+import { Empty, Failure, Loading, ReadOnlyNotice } from './ui/state'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { Table, TableCell, TableHead } from './ui/table'
 
-type Domain = { serverId: string; name: string; server: string }
+type Domain = { serverId: string; name: string; server: string; company?: string }
 const { labels, pages, api } = messages
+const count = new Intl.NumberFormat('pt-BR')
 
 export function Mailboxes({ domains, initial, writable }: { domains: Domain[]; initial: string; writable: boolean }) {
   const queryClient = useQueryClient()
   const [mode, setMode] = useState<MailboxDialog>()
-  const [operation, setOperation] = useState<OperationResult>()
+  const [operation, setOperation] = useState<{ result: OperationResult; subject?: OperationSubject }>()
   const [status, setStatus] = useState<'active' | 'suspended'>()
   const [scope, setScope] = useState(initial)
   const [draft, setDraft] = useState('')
@@ -32,12 +36,7 @@ export function Mailboxes({ domains, initial, writable }: { domains: Domain[]; i
       if (after) params.set('after', String(after))
       if (search) params.set('search', search)
       if (status) params.set('status', status)
-      const response = await fetch(`/api/mailboxes?${params}`, { signal, cache: 'no-store' })
-      if (!response.ok) {
-        const errors = new Map([[401, api.session], [404, api.missing], [429, api.rate]])
-        throw new Error(errors.get(response.status) ?? api.unavailable)
-      }
-      return mailboxPage.parse(await response.json())
+      return mailboxPage.parse(await readJSON(`/api/mailboxes?${params}`, signal))
     },
   })
   const data = listing.data
@@ -49,8 +48,8 @@ export function Mailboxes({ domains, initial, writable }: { domains: Domain[]; i
     if (result.success) { setTrail([]); setSearch(result.data) }
   }
 
-  function update(receipt: OperationResult) {
-    setOperation(receipt)
+  function update(receipt: OperationResult, subject = operation?.subject) {
+    setOperation({ result: receipt, subject })
     setMode(undefined)
     if (receipt.status === 'applied') {
       void queryClient.invalidateQueries({ queryKey: ['mailboxes'] })
@@ -58,7 +57,9 @@ export function Mailboxes({ domains, initial, writable }: { domains: Domain[]; i
     }
   }
 
-  return <section className="surface" aria-label={pages.mailboxes.title}>
+  const current = domains.find(item => `${item.serverId}/${item.name}` === scope)
+  const filtered = Boolean(search || status)
+  return <>{!writable && <ReadOnlyNotice />}<section className="surface" aria-label={pages.mailboxes.title}>
     <form className="toolbar mailbox-toolbar" onSubmit={submit}>
       <label className="select-label" htmlFor="mailbox-domain">{labels.domain}</label>
       <select id="mailbox-domain" className="control input" value={scope} onChange={event => {
@@ -79,15 +80,16 @@ export function Mailboxes({ domains, initial, writable }: { domains: Domain[]; i
           value={draft} onChange={event => setDraft(event.target.value)} />
       </label>
       <Button type="submit" variant="outline">{labels.search}</Button>
+      {filtered && <Button variant="ghost" onClick={() => { setDraft(''); setSearch(''); setStatus(undefined); setTrail([]); setInvalid(false) }}>{mailManagement.clearFilters}</Button>}
       {writable && <Button onClick={() => setMode({ action: 'mailbox.create' })}>{mailManagement.add}</Button>}
     </form>
-    {operation && <OperationNotice key={operation.operation} value={operation} update={update} />}
+    {current && <p className="scope-line"><span>{labels.domain} <strong>{current.name}</strong></span>
+      <span>{labels.server} <strong>{current.server}</strong></span>{current.company && <span>{labels.company} <strong>{current.company}</strong></span>}</p>}
+    {operation && <OperationNotice key={operation.result.operation} value={operation.result} subject={operation.subject} update={update} />}
     {mode && <MailboxActions mode={mode} scope={{ server, domain }} writable={writable} close={() => setMode(undefined)} done={update} />}
-    {invalid && <p className="notice" role="alert">{api.invalid}</p>}
-    {listing.isPending && <p className="notice" role="status">{labels.loading}</p>}
-    {listing.isError && <div className="notice" role="alert">{listing.error.message}
-      <Button variant="outline" onClick={() => void listing.refetch()}>{messages.failure.retry}</Button>
-    </div>}
+    {invalid && <Failure message={api.invalid} />}
+    {listing.isPending && <Loading>{labels.loading}</Loading>}
+    {listing.isError && <Failure message={listing.error.message} retry={() => void listing.refetch()} />}
     {data && <>
       <Table aria-label={pages.mailboxes.title}>
         <thead><tr><TableHead>{labels.email}</TableHead><TableHead>{labels.status}</TableHead></tr></thead>
@@ -95,15 +97,15 @@ export function Mailboxes({ domains, initial, writable }: { domains: Domain[]; i
           <TableCell><button type="button" className="table-link mail-address" onClick={() => setMode({ action: 'detail', id: item.id })}>{item.email}</button></TableCell>
           <TableCell><span className="status" data-active={item.active}><span aria-hidden="true" />{item.active ? labels.active : labels.suspended}</span></TableCell>
         </tr>)}
-          {!data.items.length && <tr><TableCell colSpan={2}>{labels.empty}</TableCell></tr>}
+          {!data.items.length && <tr><TableCell colSpan={2}><Empty>{filtered ? feedback.emptyFilter : mailManagement.emptyDomain}</Empty></TableCell></tr>}
         </tbody>
       </Table>
-      <div className="table-footer"><span>{labels.rows} · {data.items.length}</span><div className="pagination">
+      <div className="table-footer"><span aria-live="polite">{mailManagement.pageRows(count.format(data.items.length), trail.length + 1)}</span><div className="pagination">
         <Button variant="outline" disabled={!trail.length} onClick={() => setTrail(previous => previous.slice(0, -1))}><ChevronLeft size={15} />{labels.previous}</Button>
         <Button variant="outline" disabled={data.next === null} onClick={() => {
           if (data.next !== null) setTrail([...trail, data.next])
         }}>{labels.next}<ChevronRight size={15} /></Button>
       </div></div>
     </>}
-  </section>
+  </section></>
 }

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280" width="480" height="280" fill="none">
+  <title>Servidor com agente, empresa e domínio conectados até a caixa postal</title>
+  <!-- Grade de fundo: o "grid" do Postgrid -->
+  <defs>
+    <pattern id="pg-dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.5" fill="#DBEAFE"/>
+    </pattern>
+  </defs>
+  <rect x="8" y="12" width="464" height="256" rx="20" fill="url(#pg-dots)"/>
+
+  <!-- Conexões tracejadas entre as etapas -->
+  <path d="M128 150 H176" stroke="#93C5FD" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>
+  <path d="M264 150 H312" stroke="#93C5FD" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>
+  <circle cx="152" cy="150" r="4" fill="#2563EB"/>
+  <circle cx="288" cy="150" r="4" fill="#2563EB"/>
+
+  <!-- 1. Servidor com agente -->
+  <g>
+    <rect x="40" y="96" width="88" height="108" rx="14" fill="#FFFFFF" stroke="#EAECF0" stroke-width="1.5"/>
+    <rect x="56" y="112" width="56" height="20" rx="5" fill="#EFF6FF" stroke="#BFDBFE"/>
+    <rect x="56" y="138" width="56" height="20" rx="5" fill="#EFF6FF" stroke="#BFDBFE"/>
+    <rect x="56" y="164" width="56" height="20" rx="5" fill="#EFF6FF" stroke="#BFDBFE"/>
+    <circle cx="66" cy="122" r="3" fill="#17B26A"/>
+    <circle cx="66" cy="148" r="3" fill="#17B26A"/>
+    <circle cx="66" cy="174" r="3" fill="#98A2B3"/>
+    <rect x="76" y="120" width="28" height="4" rx="2" fill="#93C5FD"/>
+    <rect x="76" y="146" width="22" height="4" rx="2" fill="#93C5FD"/>
+    <rect x="76" y="172" width="26" height="4" rx="2" fill="#D0D5DD"/>
+    <!-- cadeado do mTLS -->
+    <g transform="translate(104 86)">
+      <circle cx="12" cy="12" r="14" fill="#1849A9"/>
+      <rect x="6.5" y="11" width="11" height="8.5" rx="2" fill="#FFFFFF"/>
+      <path d="M8.75 11V8.75a3.25 3.25 0 0 1 6.5 0V11" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- 2. Empresa -->
+  <g>
+    <rect x="176" y="96" width="88" height="108" rx="14" fill="#FFFFFF" stroke="#EAECF0" stroke-width="1.5"/>
+    <path d="M200 184 V128 a4 4 0 0 1 4 -4 h32 a4 4 0 0 1 4 4 V184" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="208" y="134" width="8" height="8" rx="1.5" fill="#2563EB"/>
+    <rect x="224" y="134" width="8" height="8" rx="1.5" fill="#2563EB"/>
+    <rect x="208" y="150" width="8" height="8" rx="1.5" fill="#2563EB"/>
+    <rect x="224" y="150" width="8" height="8" rx="1.5" fill="#93C5FD"/>
+    <rect x="214" y="168" width="12" height="16" rx="2" fill="#1849A9"/>
+    <path d="M192 184 H248" stroke="#1849A9" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- 3. Domínio -->
+  <g>
+    <rect x="312" y="96" width="128" height="108" rx="14" fill="#FFFFFF" stroke="#EAECF0" stroke-width="1.5"/>
+    <circle cx="344" cy="132" r="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+    <ellipse cx="344" cy="132" rx="6" ry="14" stroke="#2563EB" stroke-width="1.6"/>
+    <path d="M330 132 H358" stroke="#2563EB" stroke-width="1.6"/>
+    <rect x="366" y="124" width="58" height="6" rx="3" fill="#101828"/>
+    <rect x="366" y="136" width="38" height="5" rx="2.5" fill="#D0D5DD"/>
+    <!-- caixas do domínio -->
+    <rect x="328" y="160" width="96" height="14" rx="4" fill="#F8FAFC" stroke="#EAECF0"/>
+    <rect x="328" y="180" width="96" height="14" rx="4" fill="#F8FAFC" stroke="#EAECF0"/>
+    <rect x="336" y="165" width="40" height="4" rx="2" fill="#98A2B3"/>
+    <rect x="336" y="185" width="52" height="4" rx="2" fill="#98A2B3"/>
+    <circle cx="414" cy="167" r="3" fill="#17B26A"/>
+    <circle cx="414" cy="187" r="3" fill="#17B26A"/>
+  </g>
+
+  <!-- Envelope chegando ao domínio -->
+  <g transform="translate(384 48)">
+    <rect x="0" y="0" width="56" height="38" rx="8" fill="#2563EB"/>
+    <path d="M6 7 L28 22 L50 7" stroke="#EFF6FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M412 88 V96" stroke="#2563EB" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Rodapé: legenda visual das três etapas -->
+  <g font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600" fill="#475467">
+    <text x="84" y="228" text-anchor="middle">Servidor</text>
+    <text x="220" y="228" text-anchor="middle">Empresa</text>
+    <text x="376" y="228" text-anchor="middle">Domínio</text>
+  </g>
+</svg>
