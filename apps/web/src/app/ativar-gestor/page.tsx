@@ -1,10 +1,10 @@
 'use client'
 
-import Link from 'next/link'
+import Image from 'next/image'
 import { useState, type FormEvent } from 'react'
 import { Brand } from '@/components/brand'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Button } from '@/components/base/buttons/button'
+import { InputBase } from '@/components/base/input/input'
 import { adminMessages } from '@/i18n/admin-messages'
 
 const copy = adminMessages.activation
@@ -39,18 +39,34 @@ export default function ActivateManager() {
 
   const error = result === 'expired' ? adminMessages.errors.expired : result === 'mismatch' ? copy.mismatch
     : result === 'error' ? 'Não foi possível ativar a conta. Confira a senha ou solicite outro convite.' : ''
-  return <main className="auth-page"><section className="auth-card" aria-labelledby="activation-title">
-    <Brand />
-    <header className="page-heading"><h1 id="activation-title">{copy.title}</h1><p>{copy.description}</p></header>
-    {result === 'done' ? <div className="field-stack" role="status"><p>{copy.accepted}</p>
-      <Link className="control button button-primary" href="/entrar">{copy.signIn}</Link></div> :
-      <form className="field-stack" onSubmit={event => void submit(event)}>
-        <label>{copy.password}<Input type="password" name="password" autoComplete="new-password" required minLength={14} maxLength={128}
-          aria-describedby="activation-hint" /></label>
-        <small id="activation-hint">{copy.passwordHint}</small>
-        <label>{copy.confirmation}<Input type="password" name="confirmation" autoComplete="new-password" required minLength={14} maxLength={128} /></label>
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <Button type="submit" disabled={result === 'pending'}>{result === 'pending' ? adminMessages.busy : copy.submit}</Button>
-      </form>}
-  </section></main>
+  const visibility = { show: 'Mostrar senha', hide: 'Ocultar senha' }
+  return <main className="pg-login">
+    <div className="pg-login-area">
+      <section className="pg-login-form" aria-labelledby="activation-title">
+        <Brand />
+        <header className="page-heading"><h1 id="activation-title">{copy.title}</h1><p>{copy.description}</p></header>
+        {result === 'done' ? <div className="field-stack" role="status"><p>{copy.accepted}</p>
+          <Button href="/entrar">{copy.signIn}</Button></div> :
+          <form className="field-stack" onSubmit={event => void submit(event)}>
+            <div className="grid gap-1.5">
+              <label htmlFor="activation-password" className="text-sm font-semibold">{copy.password}</label>
+              <InputBase id="activation-password" type="password" name="password" autoComplete="new-password"
+                passwordVisibilityLabels={visibility} required minLength={14} maxLength={128} aria-describedby="activation-hint" />
+              <small id="activation-hint">{copy.passwordHint}</small>
+            </div>
+            <div className="grid gap-1.5">
+              <label htmlFor="activation-confirmation" className="text-sm font-semibold">{copy.confirmation}</label>
+              <InputBase id="activation-confirmation" type="password" name="confirmation" autoComplete="new-password"
+                passwordVisibilityLabels={visibility} required minLength={14} maxLength={128} />
+            </div>
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <Button type="submit" isDisabled={result === 'pending'}>{result === 'pending' ? adminMessages.busy : copy.submit}</Button>
+          </form>}
+      </section>
+    </div>
+    <div className="pg-login-art" aria-hidden="true">
+      <Image alt="" src="/images/postgrid/p0/boas-vindas-organizacao.webp" width={900} height={900}
+        sizes="(min-width: 900px) min(51vw, 720px), 1px" />
+    </div>
+  </main>
 }

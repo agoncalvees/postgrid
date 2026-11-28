@@ -1,5 +1,6 @@
 import { Mailboxes } from '@/components/mailboxes'
 import { PageHeading } from '@/components/page-heading'
+import { Empty } from '@/components/ui/state'
 import { messages } from '@/i18n/pt-BR'
 import { requireActor } from '@/server/access'
 import { mailWritesEnabled } from '@/server/mail-operations'
@@ -18,5 +19,5 @@ export default async function MailboxPage({ searchParams }: { searchParams: Prom
     ? requested : first && `${first.serverId}/${first.name}`
   return <><PageHeading {...page} />{selected
     ? <Mailboxes key={selected} domains={domains} initial={selected} writable={mailWritesEnabled(actor)} />
-    : <p className="empty">{messages.labels.noDomains}</p>}</>
+    : <Empty>{messages.labels.noDomains}</Empty>}</>
 }

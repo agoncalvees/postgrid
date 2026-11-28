@@ -28,3 +28,5 @@ As capturas usam três bancos administrativos de laboratório e um agente mTLS e
 - **Autenticação.** O novo login usa os controles Untitled UI e o asset de identidade e segurança. Better Auth continua a executar a autenticação, o segundo fator e os códigos de recuperação.
 
 O Gate 2 `gate_7af2ee4592f5` foi aprovado. A migração das demais páginas de recursos foi iniciada. No laboratório, o seletor de contexto mostra o escopo da sessão e oferece os atalhos autorizados, sem trocar o papel da conta.
+
+A migração dos recursos foi concluída e verificada. Servidores, domínios, caixas, aliases, armazenamento e segurança usam os controles aprovados. O [dossiê da migração](migracao.md) reúne as decisões e 36 capturas com verificações de acessibilidade.

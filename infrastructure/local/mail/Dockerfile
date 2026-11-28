@@ -6,8 +6,11 @@ RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
          acl postfix postfix-mysql dovecot-core dovecot-imapd dovecot-lmtpd dovecot-mysql \
     && rm -rf /var/lib/apt/lists/* /usr/sbin/policy-rc.d \
-    && test "$(postconf -dh mail_version)" = 3.10.13 \
-    && dovecot --version | grep -q '^2\.4\.1 ' \
+    && postfix_version="$(dpkg-query -W -f='${source:Upstream-Version}' postfix)" \
+    && dovecot_version="$(dpkg-query -W -f='${source:Upstream-Version}' dovecot-core)" \
+    && printf 'Postfix %s, Dovecot %s\n' "$postfix_version" "$dovecot_version" \
+    && test "$postfix_version" = 3.10.13 \
+    && test "${dovecot_version%%+*}" = 2.4.1 \
     && groupadd --gid 5000 vmail \
     && useradd --uid 5000 --gid vmail --home-dir /var/vmail --shell /usr/sbin/nologin vmail \
     && install -d -m 0700 -o vmail -g vmail /var/vmail

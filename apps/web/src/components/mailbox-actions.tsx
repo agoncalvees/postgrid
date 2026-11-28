@@ -1,7 +1,7 @@
 'use client'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { localPart, mailboxItem, mailPassword, panelOperationReceipt, type mailboxMutation, type mailMutation } from '@postgrid/contracts'
-import { AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle } from '@untitledui/icons'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { z } from 'zod'
 import { mailManagement as text } from '@/i18n/mail-management'
@@ -9,15 +9,20 @@ import { Failure, Loading, ReadOnlyNotice } from './ui/state'
 import { feedback } from '@/i18n/feedback'
 import { messages } from '@/i18n/pt-BR'
 import { mailWriteFailure, readJSON, type MailFailure } from '@/lib/request-feedback'
-import { Button } from './ui/button'
-import { Input } from './ui/input'
+import { BadgeWithDot } from './base/badges/badges'
+import { Button } from './base/buttons/button'
+import { Input } from './base/input/input'
 
 type InputData = z.output<typeof mailboxMutation>
 type Receipt = z.output<typeof panelOperationReceipt>
 type MailAction = z.output<typeof mailMutation>['action']
 export type OperationResult = Receipt | { operation: string; status: 'failed'; code: null; reason: MailFailure; resourceId: null }
 export type OperationSubject = { action: MailAction; target: string }
-export type MailboxDialog = { action: 'mailbox.create' } | { action: 'detail'; id: number }
+type Scope = { server: string; domain: string }
+type MailboxOperation = { action: 'mailbox.create' } | {
+  action: Exclude<InputData['action'], 'mailbox.create'>; id: number; email: string
+}
+type OperationFeedback = { result: OperationResult; subject: OperationSubject }
 
 export async function submitMailAction(input: z.output<typeof mailMutation>, endpoint = '/api/mailboxes'): Promise<OperationResult> {
   try {
@@ -67,31 +72,84 @@ export function OperationNotice({ value, subject, update }: {
     } finally { setBusy(false) }
   }
 
-  const Icon = tone === 'success' ? CheckCircle2 : AlertTriangle
+  const Icon = tone === 'success' ? CheckCircle : AlertTriangle
   return <div className={`state state-${tone} operation-notice`} role={tone === 'error' ? 'alert' : 'status'}>
     <Icon size={16} aria-hidden="true" />
     <div className="operation-body">
       <span>{noticeText(value, subject)}</span>
       {checkable && <p><span className="operation-id">{text.operationId} <code>{value.operation}</code></span>
-        <Button variant="outline" disabled={busy} onClick={() => void check()}>{busy ? text.checking : text.getReceipt}</Button></p>}
+        <Button color="secondary" isDisabled={busy} onPress={() => void check()}>{busy ? text.checking : text.getReceipt}</Button></p>}
       {lookup && <p>{lookup}</p>}
     </div>
   </div>
 }
 
+export function MailboxStatusBadge({ active }: { active: boolean }) {
+  return <BadgeWithDot type="pill-color" size="sm" color={active ? 'success' : 'gray'}>
+    {active ? messages.labels.active : messages.labels.suspended}
+  </BadgeWithDot>
+}
+
+export function MailboxDetail({ scope, id, writable }: { scope: Scope; id: number; writable: boolean }) {
+  const queryClient = useQueryClient()
+  const [mode, setMode] = useState<MailboxOperation>()
+  const [operation, setOperation] = useState<OperationFeedback>()
+  const details = useQuery({
+    queryKey: ['mailbox', scope.server, scope.domain, id],
+    refetchOnMount: 'always',
+    queryFn: async ({ signal }) => mailboxItem.parse(await readJSON(`/api/mailboxes?${new URLSearchParams({ ...scope, mailboxId: String(id) })}`, signal)),
+  })
+
+  function update(result: OperationResult, subject = operation?.subject) {
+    if (!subject) return
+    setOperation({ result, subject })
+    setMode(undefined)
+    if (result.status === 'applied') {
+      void queryClient.invalidateQueries({ queryKey: ['mailboxes', `${scope.server}/${scope.domain}`] })
+      void queryClient.invalidateQueries({ queryKey: ['mailbox', scope.server, scope.domain, id] })
+    }
+  }
+
+  const item = details.isSuccess && details.isFetchedAfterMount ? details.data : undefined
+  return <>
+    {!writable && <ReadOnlyNotice />}
+    <section className="overflow-hidden rounded-xl border border-secondary bg-primary" aria-label={text.details}>
+      {operation && <OperationNotice key={operation.result.operation} value={operation.result} subject={operation.subject} update={update} />}
+      {!item && !details.isError && <Loading>{text.loading}</Loading>}
+      {details.isError && <Failure message={details.error.message} retry={() => void details.refetch()} />}
+      {item && <>
+        <div className="px-4 py-5 sm:px-6">
+          <h2 className="text-lg font-semibold break-all text-primary">{item.email}</h2>
+          <dl className="mt-3 text-sm">
+            <div className="flex items-center gap-3"><dt className="text-tertiary">{messages.labels.status}</dt>
+              <dd><MailboxStatusBadge active={item.active} /></dd></div>
+          </dl>
+        </div>
+        {writable && <div className="flex flex-wrap gap-2 border-t border-secondary px-4 py-4 sm:px-6">
+          <Button color="secondary" isDisabled={details.isFetching} onPress={() => setMode({ action: 'mailbox.password', id, email: item.email })}>{text.reset}</Button>
+          <Button color={item.active ? 'secondary-destructive' : 'secondary'} isDisabled={details.isFetching}
+            onPress={() => setMode({ action: item.active ? 'mailbox.suspend' : 'mailbox.reactivate', id, email: item.email })}>
+            {item.active ? text.suspend : text.reactivate}
+          </Button>
+        </div>}
+      </>}
+    </section>
+    {mode && <MailboxActions mode={mode} scope={scope} writable={writable} close={() => setMode(undefined)} done={update} />}
+  </>
+}
+
 export function MailboxActions({ mode, scope, writable, close, done }: {
-  mode: MailboxDialog; scope: { server: string; domain: string }; writable: boolean
+  mode: MailboxOperation; scope: Scope; writable: boolean
   close: () => void; done: (receipt: OperationResult, subject: OperationSubject) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const running = useRef(false)
-  const [action, setAction] = useState<InputData['action'] | null>(mode.action === 'detail' ? null : mode.action)
+  const { action } = mode
   const [local, setLocal] = useState('')
   const [password, setPassword] = useState('')
   const [visible, setVisible] = useState(false)
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
-  const itemId = mode.action === 'detail' ? mode.id : undefined
 
   useEffect(() => {
     const element = dialog.current
@@ -99,31 +157,21 @@ export function MailboxActions({ mode, scope, writable, close, done }: {
     return () => element?.close()
   }, [])
 
-  const details = useQuery({
-    queryKey: ['mailbox', scope.server, scope.domain, itemId],
-    enabled: itemId !== undefined,
-    queryFn: async ({ signal }) => mailboxItem.parse(await readJSON(`/api/mailboxes?${new URLSearchParams({ ...scope, mailboxId: String(itemId) })}`, signal)),
-  })
-
   const passwordNeeded = action === 'mailbox.create' || action === 'mailbox.password'
-  function pick(next: InputData['action'] | null) {
-    setPassword(''); setVisible(false); setError(false); setAction(next)
-  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!writable || !action || running.current) return
+    if (!writable || running.current) return
     if (action === 'mailbox.create' && (!localPart.safeParse(local).success || `${local}@${scope.domain}`.length > 254) ||
         passwordNeeded && !mailPassword.safeParse(password).success) {
       setError(true)
       return
     }
     const base = { ...scope, operation: crypto.randomUUID() }
-    const input: InputData | null = action === 'mailbox.create' ? { ...base, action, local, password }
-      : !itemId ? null : action === 'mailbox.password' ? { ...base, action, mailboxId: itemId, password }
-      : { ...base, action, mailboxId: itemId }
-    if (!input) return
-    const target = action === 'mailbox.create' ? `${local}@${scope.domain}` : details.data?.email ?? `#${itemId}`
+    const input: InputData = action === 'mailbox.create' ? { ...base, action, local, password }
+      : action === 'mailbox.password' ? { ...base, action, mailboxId: mode.id, password }
+      : { ...base, action, mailboxId: mode.id }
+    const target = action === 'mailbox.create' ? `${local}@${scope.domain}` : mode.email
     running.current = true
     setBusy(true)
     setError(false)
@@ -136,50 +184,32 @@ export function MailboxActions({ mode, scope, writable, close, done }: {
     'mailbox.reactivate': text.reactivate,
   }
   const explanation = { 'mailbox.suspend': text.suspension, 'mailbox.reactivate': text.reactivation, 'mailbox.password': text.passwordEffect }
-  return <dialog ref={dialog} className="mail-dialog" aria-labelledby="mail-action-title" aria-describedby="mail-action-scope" onCancel={event => {
+  return <dialog ref={dialog} className="mail-dialog shadow-xl" aria-labelledby="mail-action-title" aria-describedby="mail-action-scope" onCancel={event => {
     event.preventDefault()
     if (!running.current) close()
   }}>
-    <h2 id="mail-action-title">{action ? title[action] : text.details}</h2>
-    <p id="mail-action-scope" className="dialog-scope">{details.data?.email ?? `@${scope.domain}`}</p>
-    {mode.action === 'detail' && (details.isPending ? <Loading>{text.loading}</Loading>
-      : details.isError ? <Failure message={details.error.message} retry={() => void details.refetch()} />
-      : !action && <dl className="mail-detail">
-        <div><dt>{messages.labels.email}</dt><dd>{details.data.email}</dd></div>
-        <div><dt>{messages.labels.status}</dt><dd><span className="status" data-active={details.data.active}><span aria-hidden="true" />
-          {details.data.active ? messages.labels.active : messages.labels.suspended}</span></dd></div>
-      </dl>)}
-    {!action && details.data && (writable ? <div className="mail-actions">
-      <Button variant="outline" onClick={() => pick('mailbox.password')}>{text.reset}</Button>
-      <Button variant="outline" onClick={() => pick(details.data.active ? 'mailbox.suspend' : 'mailbox.reactivate')}>
-        {details.data.active ? text.suspend : text.reactivate}
-      </Button>
-    </div> : <ReadOnlyNotice />)}
-    {action && <form className="field-stack" onSubmit={event => void submit(event)}>
-      {action === 'mailbox.create' && <label>{text.emailLocal}
-        <span className="address-field"><Input autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} required maxLength={64} value={local}
-          aria-describedby="mail-local-hint" onChange={event => setLocal(event.target.value.toLowerCase())} /><span>@{scope.domain}</span></span>
-        <small id="mail-local-hint">{text.localHint}</small>
-      </label>}
+    <h2 id="mail-action-title" className="font-semibold">{title[action]}</h2>
+    <p id="mail-action-scope" className="dialog-scope break-all">{action === 'mailbox.create' ? `@${scope.domain}` : mode.email}</p>
+    <form className="field-stack" onSubmit={event => void submit(event)}>
+      {action === 'mailbox.create' && <Input label={text.emailLocal} autoFocus autoComplete="off"
+        isRequired maxLength={64} value={local} hint={text.localHint} onChange={value => setLocal(value.toLowerCase())} />}
       {passwordNeeded && <>
-        <label>{text.newPassword}
-          <Input type={visible ? 'text' : 'password'} autoComplete="new-password" autoFocus={action === 'mailbox.password'}
-            aria-describedby="mail-password-hint" required maxLength={72}
-            value={password} onChange={event => setPassword(event.target.value)} />
-        </label>
-        <p id="mail-password-hint">{text.passwordHint}</p>
+        <Input label={text.newPassword} type={visible ? 'text' : 'password'} autoComplete="new-password"
+          autoFocus={action === 'mailbox.password'} hint={text.passwordHint} isRequired maxLength={72}
+          value={password} onChange={setPassword} />
         <div className="mail-actions">
-          <Button variant="outline" onClick={() => { setPassword(generateMailboxPassword()); setVisible(true) }}>{text.generate}</Button>
-          <Button variant="ghost" aria-pressed={visible} onClick={() => setVisible(previous => !previous)}>{visible ? text.hide : text.show}</Button>
+          <Button color="secondary" onPress={() => { setPassword(generateMailboxPassword()); setVisible(true) }}>{text.generate}</Button>
+          <Button color="tertiary" aria-pressed={visible} onPress={() => setVisible(previous => !previous)}>{visible ? text.hide : text.show}</Button>
         </div>
       </>}
       {action !== 'mailbox.create' && <p>{explanation[action]}</p>}
       {error && <p className="form-error" role="alert">{text.invalid}</p>}
       <div className="mail-actions">
-        <Button type="submit" disabled={busy}>{busy ? text.sending : text.confirmAction[action]}</Button>
-        {mode.action === 'detail' && <Button variant="outline" disabled={busy} onClick={() => pick(null)}>{text.back}</Button>}
+        <Button type="submit" color={action === 'mailbox.suspend' ? 'primary-destructive' : 'primary'} isDisabled={busy}>
+          {busy ? text.sending : text.confirmAction[action]}
+        </Button>
+        <Button color="secondary" isDisabled={busy} onPress={close}>{text.close}</Button>
       </div>
-    </form>}
-    <Button variant="ghost" disabled={busy} onClick={close}>{text.close}</Button>
+    </form>
   </dialog>
 }

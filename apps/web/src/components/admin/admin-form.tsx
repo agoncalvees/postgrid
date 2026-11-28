@@ -2,8 +2,9 @@
 
 import { useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Button } from '@/components/base/buttons/button'
+import { InputBase } from '@/components/base/input/input'
+import { NativeSelect } from '@/components/base/select/select-native'
 import { adminErrorMessage, adminMessages as copy } from '@/i18n/admin-messages'
 import type { AdminCommand, AgentDomains } from '@/lib/admin-contract'
 
@@ -63,33 +64,32 @@ export function AdminForm({ build, label, children, confirm, onDone, refresh = t
   return <form onSubmit={submit}>
     <fieldset className="flex flex-wrap items-end gap-3" disabled={busy}>
       {children}
-      <Button type="submit" variant={outline ? 'outline' : 'default'}>{busy ? copy.busy : label}</Button>
+      <Button type="submit" color={outline ? 'secondary' : 'primary'} isDisabled={busy}>{busy ? copy.busy : label}</Button>
     </fieldset>
-    {feedback && <p className={feedback.error ? 'form-error mt-2' : 'mt-2 text-sm text-[var(--muted)]'} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
+    {feedback && <p className={feedback.error ? 'form-error mt-2' : 'mt-2 text-sm text-tertiary'} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
   </form>
 }
 
 export function AdminSection({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="surface mt-5 space-y-4 p-4 sm:p-5">
-    <h2 className="text-xl">{title}</h2>
+  return <section className="mt-5 space-y-4 rounded-xl border border-secondary bg-primary p-4 sm:p-5">
+    <h2 className="text-lg font-semibold text-primary">{title}</h2>
     {children}
   </section>
 }
 
-export function AdminInput({ label, ...props }: ComponentProps<typeof Input> & { label: string }) {
-  return <label className="grid min-w-0 gap-1 font-semibold sm:min-w-40">
-    <span>{label}</span><Input {...props} className="w-full font-normal" />
+export function AdminInput({ label, required, ...props }: ComponentProps<typeof InputBase> & { label: string }) {
+  return <label className="grid min-w-0 gap-1.5 sm:min-w-40">
+    <span className="text-sm font-semibold text-primary">{label}</span>
+    <InputBase {...props} isRequired={required} />
   </label>
 }
 
 export function AdminSelect({ name, label, choices, placeholder, required = true }: {
   name: string; label: string; choices: Choice[]; placeholder: string; required?: boolean;
 }) {
-  return <label className="grid min-w-0 gap-1 font-semibold sm:min-w-40">
-    <span>{label}</span>
-    <select name={name} className="control input w-full font-normal" required={required} defaultValue="">
-      <option value="">{placeholder}</option>
-      {choices.map(choice => <option key={choice.id} value={choice.id}>{choice.name}</option>)}
-    </select>
-  </label>
+  return <NativeSelect name={name} label={label} required={required} defaultValue=""
+    className="w-full min-w-0 sm:w-56" options={[
+      { value: '', label: placeholder },
+      ...choices.map(choice => ({ value: choice.id, label: choice.name })),
+    ]} />
 }

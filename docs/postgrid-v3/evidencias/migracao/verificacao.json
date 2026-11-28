@@ -1,0 +1,218 @@
+[
+  {
+    "png": "dominios-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "detalhe-dominio-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "caixas-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "detalhe-caixa-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "aliases-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "armazenamento-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "servidores-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "detalhe-servidor-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "configuracoes-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "dominios-gestor-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "caixas-gestor-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "aliases-gestor-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "armazenamento-gestor-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "dominios-vazio-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "servidores-vazio-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "caixas-vazio-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "armazenamento-vazio-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "armazenamento-falha-1440.png",
+    "width": 1440,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "dominios-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "detalhe-dominio-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "caixas-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "detalhe-caixa-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "aliases-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "armazenamento-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "servidores-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "detalhe-servidor-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "configuracoes-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "dominios-gestor-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "caixas-gestor-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "aliases-gestor-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "armazenamento-gestor-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "dominios-vazio-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "servidores-vazio-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "caixas-vazio-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "armazenamento-vazio-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  },
+  {
+    "png": "armazenamento-falha-390.png",
+    "width": 390,
+    "runAxe": true,
+    "violations": []
+  }
+]

@@ -38,3 +38,7 @@ A V3 explora Swiss Technical com o rigor gráfico das referências IBM e identid
 
 **Corte modular aprovado.** A ilustração usa corte frontal ortogonal, grade de três células, traço fino e peças montadas em compartimentos. O canal com dobra de 45° sugere a distribuição de e-mail. Aplique a ilustração em login, configuração inicial e estados que precisem de orientação. Em páginas preenchidas, mantenha o espaço para dados e ações. [Inventário P0](docs/postgrid-v3/arte-p0.md)
 <!-- Gate 1: "modular" -->
+
+## Recursos V3
+
+Servidores, domínios, caixas postais, aliases e armazenamento usam a mesma tabela densa, cartões de resumo e badges de estado das páginas-piloto. Listas vazias mostram a arte Corte modular quando há uma ação de orientação; quando não há, o texto basta. Detalhes de domínio e caixa têm URL estável e validam o vínculo no servidor. O backup dos estados de leitura e escrita continua textual e semântico. [Migração e evidências](docs/postgrid-v3/migracao.md)

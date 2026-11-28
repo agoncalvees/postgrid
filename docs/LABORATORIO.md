@@ -166,4 +166,4 @@ pnpm lab:down
 
 ## Versões e evidências
 
-O Dockerfile verifica Postfix 3.10.13 e Dovecot 2.4.1 no Debian 13. As referências Compose são MariaDB 11.8.6 e Roundcube 1.6.20. Use `node infrastructure/local/verify-images.mjs` para conferir pins e manifests AMD64/ARM64 das imagens externas. Registre saída de `pnpm lab:up`, `pnpm lab:smoke` e `pnpm lab:test` em cada arquitetura antes de afirmar paridade. A execução depende de Engine Linux; a ausência do runtime é reportada pelo `lab.mjs` em português claro.
+O Dockerfile verifica as versões upstream de Postfix 3.10.13 e Dovecot 2.4.1 pelos metadados dos pacotes instalados no Debian 13. As referências Compose são MariaDB 11.8.6 e Roundcube 1.6.20. Use `node infrastructure/local/verify-images.mjs` para conferir pins e manifests AMD64/ARM64 das imagens externas. Registre saída de `pnpm lab:up`, `pnpm lab:smoke` e `pnpm lab:test` em cada arquitetura antes de afirmar paridade. A execução depende de Engine Linux; a ausência do runtime é reportada pelo `lab.mjs` em português claro.

@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { aliasMutation, aliasPage, searchTerm, type aliasItem } from '@postgrid/contracts'
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, SearchLg } from '@untitledui/icons'
 import { useRef, useState, type FormEvent } from 'react'
 import type { z } from 'zod'
 import { aliasMessages as text } from '@/i18n/aliases'
@@ -10,10 +10,11 @@ import { feedback } from '@/i18n/feedback'
 import { messages } from '@/i18n/pt-BR'
 import { readJSON } from '@/lib/request-feedback'
 import { OperationNotice, submitMailAction, type OperationResult, type OperationSubject } from './mailbox-actions'
-import { Button } from './ui/button'
-import { Input } from './ui/input'
+import { Button } from './base/buttons/button'
+import { Input } from './base/input/input'
+import { NativeSelect } from './base/select/select-native'
 import { Empty, Failure, Loading, ReadOnlyNotice } from './ui/state'
-import { Table, TableCell, TableHead } from './ui/table'
+import { Table, TableCard } from './application/table/table'
 
 type Choice = { serverId: string; name: string; server: string; company?: string }
 type Item = z.output<typeof aliasItem>
@@ -82,60 +83,72 @@ export function Aliases({ domains, writable, initial }: { domains: Choice[]; wri
   if (!scope) return <Empty>{labels.noDomains}</Empty>
   const current = domains.find(item => key(item) === scope)
   const data = listing.data
-  const columns = writable ? 3 : 2
-  return <>{!writable && <ReadOnlyNotice />}<section className="surface" aria-label={text.title}>
-    <form className="toolbar mailbox-toolbar" onSubmit={find}>
-      <label className="select-label" htmlFor="alias-scope">{labels.domain}</label>
-      <select id="alias-scope" className="control input" disabled={busy} value={scope} onChange={event => {
-        setScope(event.target.value); setTrail([]); setEditor(undefined); setReceipt(undefined)
-      }}>{domains.map(item => <option key={key(item)} value={key(item)}>{item.name} · {item.server}</option>)}</select>
-      <label className="search"><Search size={16} aria-hidden="true" />
-        <Input aria-label={text.search} placeholder={text.search} maxLength={80} value={draft} onChange={event => setDraft(event.target.value)} />
-      </label>
-      <Button type="submit" variant="outline">{labels.search}</Button>
-      {search && <Button variant="ghost" onClick={() => { setDraft(''); setSearch(''); setTrail([]); setInvalidSearch(false) }}>{text.clear}</Button>}
-      {writable && <Button disabled={busy} onClick={() => open({ action: 'alias.create' })}>{text.create}</Button>}
-    </form>
-    {current && <p className="scope-line"><span>{labels.domain} <strong>{current.name}</strong></span>
-      <span>{labels.server} <strong>{current.server}</strong></span>{current.company && <span>{labels.company} <strong>{current.company}</strong></span>}</p>}
+  return <>{!writable && <ReadOnlyNotice />}<section aria-label={text.title}>
+    <TableCard.Root size="sm">
+      <div className="border-b border-secondary p-4 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          {current && <p className="min-w-0 text-sm break-words text-tertiary">
+            <strong className="block text-md font-semibold text-primary">{current.name}</strong>
+            {current.server}{current.company && ` · ${current.company}`}
+          </p>}
+          {writable && <Button isDisabled={busy} iconLeading={Plus} onPress={() => open({ action: 'alias.create' })}>{text.create}</Button>}
+        </div>
+        <form className="flex flex-wrap items-end gap-3" onSubmit={find}>
+          <NativeSelect label={labels.domain} size="sm" className="min-w-0 sm:w-56" disabled={busy} value={scope} onChange={event => {
+            setScope(event.target.value); setTrail([]); setEditor(undefined); setReceipt(undefined)
+          }} options={domains.map(item => ({ value: key(item), label: `${item.name} · ${item.server}` }))} />
+          <Input aria-label={text.search} placeholder={text.search} icon={SearchLg} size="sm" maxLength={80}
+            className="w-full min-w-0 sm:w-64" value={draft} onChange={setDraft} />
+          <Button type="submit" color="secondary">{labels.search}</Button>
+          {search && <Button color="tertiary" onPress={() => { setDraft(''); setSearch(''); setTrail([]); setInvalidSearch(false) }}>{text.clear}</Button>}
+        </form>
+      </div>
     {receipt && <OperationNotice key={receipt.result.operation} value={receipt.result} subject={receipt.subject} update={update} />}
     {invalidSearch && <Failure message={messages.api.invalid} />}
-    {editor && <form key={editor.action + ('item' in editor ? editor.item.id : '')} className="editor-panel field-stack"
+    {editor && <form key={editor.action + ('item' in editor ? editor.item.id : '')} className="grid gap-4 border-b border-secondary bg-secondary p-4 sm:p-5"
       aria-labelledby="alias-editor-title" onSubmit={event => void submit(event)}>
-      <h2 id="alias-editor-title">{editor.action === 'alias.remove' ? text.removeTitle(editor.item.source)
+      <h2 id="alias-editor-title" className="font-semibold break-all text-primary">{editor.action === 'alias.remove' ? text.removeTitle(editor.item.source)
         : editor.action === 'alias.update' ? text.editTitle(editor.item.source) : text.createTitle(domain)}</h2>
-      {editor.action === 'alias.remove' ? <p>{text.removeEffect(editor.item.destination)}</p> : <>
-        <label>{text.source}<span className="address-field"><Input name="source" autoFocus required maxLength={64} autoComplete="off" spellCheck={false}
-          defaultValue={'item' in editor ? editor.item.source.split('@')[0] : ''} /><span>@{domain}</span></span></label>
-        <label>{text.destination}<span className="address-field"><Input name="destination" required maxLength={64} autoComplete="off" spellCheck={false}
-          aria-describedby="alias-destination-hint"
-          defaultValue={'item' in editor ? editor.item.destination.split('@')[0] : ''} /><span>@{domain}</span></span>
-          <small id="alias-destination-hint">{text.destinationHint}</small></label>
+      {editor.action === 'alias.remove' ? <p className="text-sm break-words text-tertiary">{text.removeEffect(editor.item.destination)}</p> : <>
+        <Input label={text.source} name="source" autoFocus isRequired maxLength={64} autoComplete="off" spellCheck="false"
+          className="max-w-sm" hint={`@${domain}`} defaultValue={'item' in editor ? editor.item.source.split('@')[0] : ''} />
+        <Input label={text.destination} name="destination" isRequired maxLength={64} autoComplete="off" spellCheck="false"
+          className="max-w-sm" hint={`@${domain} · ${text.destinationHint}`}
+          defaultValue={'item' in editor ? editor.item.destination.split('@')[0] : ''} />
       </>}
       {invalid && <p className="form-error" role="alert">{text.invalid}</p>}
-      <div className="mail-actions"><Button type="submit" disabled={busy}>{busy ? text.sending : text.confirm[editor.action]}</Button>
-        <Button variant="outline" disabled={busy} onClick={() => setEditor(undefined)}>{text.cancel}</Button></div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" color={editor.action === 'alias.remove' ? 'primary-destructive' : 'primary'} isDisabled={busy}>
+          {busy ? text.sending : text.confirm[editor.action]}
+        </Button>
+        <Button color="secondary" isDisabled={busy} onPress={() => setEditor(undefined)}>{text.cancel}</Button>
+      </div>
     </form>}
     {listing.isPending && <Loading>{text.loading}</Loading>}
     {listing.isError && <Failure message={listing.error.message} retry={() => void listing.refetch()} />}
     {data && <>
-      <Table aria-label={text.title}><thead><tr><TableHead>{text.source}</TableHead><TableHead>{text.destination}</TableHead>
-        {writable && <TableHead>{text.actions}</TableHead>}</tr></thead>
-        <tbody>{data.items.map(item => <tr key={item.id}><TableCell>{item.source}</TableCell><TableCell>{item.destination}</TableCell>
-          {writable && <TableCell><div className="mail-actions">
-            <Button variant="ghost" disabled={busy} aria-label={text.editTitle(item.source)} onClick={() => open({ action: 'alias.update', item })}>{text.edit}</Button>
-            <Button variant="ghost" disabled={busy} aria-label={text.removeTitle(item.source)} onClick={() => open({ action: 'alias.remove', item })}>{text.remove}</Button>
-          </div></TableCell>}</tr>)}
-          {!data.items.length && <tr><TableCell colSpan={columns}><Empty>{search ? feedback.emptyFilter : text.empty}</Empty></TableCell></tr>}
-        </tbody>
-      </Table>
-      <div className="table-footer"><span aria-live="polite">{text.pageRows(count.format(data.items.length), trail.length + 1)}</span>
+      {data.items.length ? <Table aria-label={text.title} className="table-fixed">
+        <Table.Header>
+          <Table.Head isRowHeader>{text.source}</Table.Head><Table.Head>{text.destination}</Table.Head>
+          {writable && <Table.Head className="w-26 sm:w-44">{text.actions}</Table.Head>}
+        </Table.Header>
+        <Table.Body items={data.items}>{item => <Table.Row>
+          <Table.Cell className="px-3 font-medium break-all text-primary sm:px-5">{item.source}</Table.Cell>
+          <Table.Cell className="px-3 break-all sm:px-5">{item.destination}</Table.Cell>
+          {writable && <Table.Cell className="px-2 sm:px-5"><div className="flex flex-wrap">
+            <Button color="tertiary" isDisabled={busy} aria-label={text.editTitle(item.source)} onPress={() => open({ action: 'alias.update', item })}>{text.edit}</Button>
+            <Button color="tertiary-destructive" isDisabled={busy} aria-label={text.removeTitle(item.source)} onPress={() => open({ action: 'alias.remove', item })}>{text.remove}</Button>
+          </div></Table.Cell>}
+        </Table.Row>}</Table.Body>
+      </Table> : <div className="p-4"><Empty>{search ? feedback.emptyFilter : text.empty}</Empty></div>}
+      <div className="table-footer border-t border-secondary text-sm text-tertiary"><span aria-live="polite">{text.pageRows(count.format(data.items.length), trail.length + 1)}</span>
         <div className="pagination">
-          <Button variant="outline" disabled={!trail.length} onClick={() => setTrail(trail.slice(0, -1))}><ChevronLeft size={15} aria-hidden="true" />{labels.previous}</Button>
-          <Button variant="outline" disabled={data.next === null} onClick={() => {
+          <Button color="secondary" isDisabled={!trail.length} iconLeading={ChevronLeft} onPress={() => setTrail(trail.slice(0, -1))}>{labels.previous}</Button>
+          <Button color="secondary" isDisabled={data.next === null} iconTrailing={ChevronRight} onPress={() => {
             if (data.next !== null) setTrail([...trail, data.next])
-          }}>{labels.next}<ChevronRight size={15} aria-hidden="true" /></Button>
+          }}>{labels.next}</Button>
         </div></div>
     </>}
+    </TableCard.Root>
   </section></>
 }

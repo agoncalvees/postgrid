@@ -93,3 +93,12 @@ Base `62a68e9`. Branch local `codex/mvp-homologacao`. O host desta sessão é Wi
 - O Gate 2 `gate_7af2ee4592f5` do Orca condiciona a migração restante à aprovação visual. Os protocolos SMTP, IMAP, LMTP e Roundcube continuam pendentes neste host sem Docker.
 - Validação final dos pilotos: lint com sete avisos preexistentes, typecheck, build, 36 Vitest, Go e sete Playwright aprovados. As 28 capturas em 390, 1280 e 1440 px incluem estados preenchidos, vazios e de falha. O axe executou 19 verificações sem violações. [Evidência](docs/postgrid-v3/evidencias/pilotos/verificacao.json)
 - Gate 2 aprovado. Publicação dos pilotos na main de `agoncalvees/postgrid` autorizada. Servidores, domínios, caixas, aliases, armazenamento e segurança continuam na trilha de migração.
+
+## Postgrid V3 · Migração dos recursos · 28/11/2026
+
+- A migração dos recursos restantes foi concluída na worktree `pg-v3-pilotos`: servidores, domínios, caixas postais, aliases, armazenamento, segurança da conta e ativação de gestor. O [dossiê da migração](docs/postgrid-v3/migracao.md) registra escopo, decisões e evidências.
+- Servidores e domínios ganharam detalhe com URL estável e validação de escopo no servidor. Caixas passaram a ter detalhe próprio com badge de situação. Os componentes compartilhados `Catalog`, `AdminForm` e os estados de consulta adotaram os controles aprovados, sem dependência de `lucide-react` no painel.
+- O estado vazio de domínios e servidores usa marcação estática: subcomponentes de `EmptyState` são client components e não funcionam como filhos diretos de um Server Component. O agente fictício do laboratório passou a responder `/v1/mailbox`, necessário para o detalhe da caixa.
+- Os testes de inventário e TOTP foram ajustados ao novo papel da tabela (`grid`) e ao rótulo exato de "Senha", distinguindo o campo do botão de visibilidade.
+- Validação: lint com sete avisos preexistentes, typecheck, build, 36 Vitest e sete Playwright aprovados. O [verificador da migração](docs/postgrid-v3/verify-migration.mjs) registrou 36 capturas em 1440 e 390 px, com 36 execuções axe sem violações, em três bancos de laboratório e escrita de e-mail desabilitada.
+- O laboratório Docker de SMTP, IMAP, LMTP e Roundcube segue pendente neste host sem Docker. Nenhuma infraestrutura real foi acessada.

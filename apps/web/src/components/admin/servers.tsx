@@ -1,15 +1,15 @@
 'use client'
 
 import { adminMessages as copy } from '@/i18n/admin-messages'
-import { AdminForm, AdminInput, AdminSection, field, type Choice } from './admin-form'
+import { AdminForm, AdminInput, AdminSection, field } from './admin-form'
 
 const msg = copy.servers
 function connectivity({ writes }: { writes?: boolean }) {
   return writes ? msg.ready : msg.readOnly
 }
 
-export function ServerAdministration({ servers }: { servers: Choice[] }) {
-  return <>
+export function ServerRegistration() {
+  return <div id="cadastro" className="scroll-mt-6">
     <AdminSection title={msg.title}>
       <p className="text-sm text-[var(--muted)]">{msg.originHint}</p>
       <AdminForm label={msg.add} reset success={connectivity} build={data => ({ action: 'server.create',
@@ -20,13 +20,14 @@ export function ServerAdministration({ servers }: { servers: Choice[] }) {
         <AdminInput label={msg.pin} name="certificatePin" required pattern="[a-fA-F0-9]{64}" minLength={64} maxLength={64} />
       </AdminForm>
     </AdminSection>
+  </div>
+}
+
+export function ServerConnectivity({ serverId }: { serverId: string }) {
+  return (
     <AdminSection title={msg.checks}>
-      {servers.length === 0 ? <p className="text-sm text-[var(--muted)]">{msg.empty}</p> : <ul>
-        {servers.map(server => <li key={server.id} className="flex flex-wrap items-start justify-between gap-3 border-t border-[var(--line)] py-3">
-          <span className="pt-1 font-semibold">{server.name}</span>
-          <AdminForm label={msg.check} outline refresh={false} success={connectivity} build={() => ({ action: 'server.health', serverId: server.id })} />
-        </li>)}
-      </ul>}
+      <p className="text-sm text-tertiary">Verifique a comunicação com o agente e a disponibilidade de escrita no servidor.</p>
+      <AdminForm label={msg.check} outline refresh={false} success={connectivity} build={() => ({ action: 'server.health', serverId })} />
     </AdminSection>
-  </>
+  )
 }

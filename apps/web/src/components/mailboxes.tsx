@@ -1,17 +1,19 @@
 'use client'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { mailboxPage, mailboxStatus, searchTerm } from '@postgrid/contracts'
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, SearchLg } from '@untitledui/icons'
+import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { messages } from '@/i18n/pt-BR'
 import { mailManagement } from '@/i18n/mail-management'
 import { feedback } from '@/i18n/feedback'
 import { readJSON } from '@/lib/request-feedback'
-import { MailboxActions, OperationNotice, type MailboxDialog, type OperationResult, type OperationSubject } from './mailbox-actions'
+import { MailboxActions, MailboxStatusBadge, OperationNotice, type OperationResult, type OperationSubject } from './mailbox-actions'
 import { Empty, Failure, Loading, ReadOnlyNotice } from './ui/state'
-import { Button } from './ui/button'
-import { Input } from './ui/input'
-import { Table, TableCell, TableHead } from './ui/table'
+import { Button } from './base/buttons/button'
+import { Input } from './base/input/input'
+import { NativeSelect } from './base/select/select-native'
+import { Table, TableCard } from './application/table/table'
 
 type Domain = { serverId: string; name: string; server: string; company?: string }
 const { labels, pages, api } = messages
@@ -19,7 +21,7 @@ const count = new Intl.NumberFormat('pt-BR')
 
 export function Mailboxes({ domains, initial, writable }: { domains: Domain[]; initial: string; writable: boolean }) {
   const queryClient = useQueryClient()
-  const [mode, setMode] = useState<MailboxDialog>()
+  const [creating, setCreating] = useState(false)
   const [operation, setOperation] = useState<{ result: OperationResult; subject?: OperationSubject }>()
   const [status, setStatus] = useState<'active' | 'suspended'>()
   const [scope, setScope] = useState(initial)
@@ -50,7 +52,7 @@ export function Mailboxes({ domains, initial, writable }: { domains: Domain[]; i
 
   function update(receipt: OperationResult, subject = operation?.subject) {
     setOperation({ result: receipt, subject })
-    setMode(undefined)
+    setCreating(false)
     if (receipt.status === 'applied') {
       void queryClient.invalidateQueries({ queryKey: ['mailboxes'] })
       void queryClient.invalidateQueries({ queryKey: ['mailbox'] })
@@ -59,53 +61,59 @@ export function Mailboxes({ domains, initial, writable }: { domains: Domain[]; i
 
   const current = domains.find(item => `${item.serverId}/${item.name}` === scope)
   const filtered = Boolean(search || status)
-  return <>{!writable && <ReadOnlyNotice />}<section className="surface" aria-label={pages.mailboxes.title}>
-    <form className="toolbar mailbox-toolbar" onSubmit={submit}>
-      <label className="select-label" htmlFor="mailbox-domain">{labels.domain}</label>
-      <select id="mailbox-domain" className="control input" value={scope} onChange={event => {
-        setScope(event.target.value); setTrail([])
-      }}>{domains.map(item => {
-        const key = `${item.serverId}/${item.name}`
-        return <option key={key} value={key}>{item.name} · {item.server}</option>
-      })}</select>
-      <select aria-label={labels.status} className="control input" value={status ?? ''} onChange={event => {
-        const selection = mailboxStatus.safeParse(event.target.value)
-        setStatus(selection.data); setTrail([])
-      }}>
-        <option value="">{mailManagement.statusAll}</option>
-        <option value="active">{labels.active}</option><option value="suspended">{labels.suspended}</option>
-      </select>
-      <label className="search"><Search size={16} aria-hidden="true" />
-        <Input aria-label={labels.mailboxSearch} placeholder={labels.mailboxSearch} maxLength={80}
-          value={draft} onChange={event => setDraft(event.target.value)} />
-      </label>
-      <Button type="submit" variant="outline">{labels.search}</Button>
-      {filtered && <Button variant="ghost" onClick={() => { setDraft(''); setSearch(''); setStatus(undefined); setTrail([]); setInvalid(false) }}>{mailManagement.clearFilters}</Button>}
-      {writable && <Button onClick={() => setMode({ action: 'mailbox.create' })}>{mailManagement.add}</Button>}
-    </form>
-    {current && <p className="scope-line"><span>{labels.domain} <strong>{current.name}</strong></span>
-      <span>{labels.server} <strong>{current.server}</strong></span>{current.company && <span>{labels.company} <strong>{current.company}</strong></span>}</p>}
+  const scopeQuery = new URLSearchParams({ server, domain })
+  return <>{!writable && <ReadOnlyNotice />}<section aria-label={pages.mailboxes.title}>
+    <TableCard.Root size="sm">
+      <div className="border-b border-secondary p-4 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          {current && <p className="min-w-0 text-sm break-words text-tertiary">
+            <strong className="block text-md font-semibold text-primary">{current.name}</strong>
+            {current.server}{current.company && ` · ${current.company}`}
+          </p>}
+          {writable && <Button iconLeading={Plus} onPress={() => setCreating(true)}>{mailManagement.add}</Button>}
+        </div>
+        <form className="flex flex-wrap items-end gap-3" onSubmit={submit}>
+          <NativeSelect label={labels.domain} size="sm" className="min-w-0 sm:w-56" value={scope} onChange={event => {
+            const next = event.target.value
+            const [server, domain] = next.split('/')
+            window.history.replaceState(null, '', `?${new URLSearchParams({ server, domain })}`)
+            setScope(next); setTrail([])
+          }} options={domains.map(item => ({ value: `${item.serverId}/${item.name}`, label: `${item.name} · ${item.server}` }))} />
+          <NativeSelect label={labels.status} size="sm" className="min-w-0 sm:w-44" value={status ?? ''} onChange={event => {
+            const selection = mailboxStatus.safeParse(event.target.value)
+            setStatus(selection.data); setTrail([])
+          }} options={[
+            { value: '', label: mailManagement.statusAll },
+            { value: 'active', label: labels.active },
+            { value: 'suspended', label: labels.suspended },
+          ]} />
+          <Input aria-label={labels.mailboxSearch} placeholder={labels.mailboxSearch} icon={SearchLg} size="sm" maxLength={80}
+            className="w-full min-w-0 sm:w-56" value={draft} onChange={setDraft} />
+          <Button type="submit" color="secondary">{labels.search}</Button>
+          {filtered && <Button color="tertiary" onPress={() => { setDraft(''); setSearch(''); setStatus(undefined); setTrail([]); setInvalid(false) }}>{mailManagement.clearFilters}</Button>}
+        </form>
+      </div>
     {operation && <OperationNotice key={operation.result.operation} value={operation.result} subject={operation.subject} update={update} />}
-    {mode && <MailboxActions mode={mode} scope={{ server, domain }} writable={writable} close={() => setMode(undefined)} done={update} />}
+    {creating && <MailboxActions mode={{ action: 'mailbox.create' }} scope={{ server, domain }} writable={writable} close={() => setCreating(false)} done={update} />}
     {invalid && <Failure message={api.invalid} />}
     {listing.isPending && <Loading>{labels.loading}</Loading>}
     {listing.isError && <Failure message={listing.error.message} retry={() => void listing.refetch()} />}
     {data && <>
-      <Table aria-label={pages.mailboxes.title}>
-        <thead><tr><TableHead>{labels.email}</TableHead><TableHead>{labels.status}</TableHead></tr></thead>
-        <tbody>{data.items.map(item => <tr key={item.id}>
-          <TableCell><button type="button" className="table-link mail-address" onClick={() => setMode({ action: 'detail', id: item.id })}>{item.email}</button></TableCell>
-          <TableCell><span className="status" data-active={item.active}><span aria-hidden="true" />{item.active ? labels.active : labels.suspended}</span></TableCell>
-        </tr>)}
-          {!data.items.length && <tr><TableCell colSpan={2}><Empty>{filtered ? feedback.emptyFilter : mailManagement.emptyDomain}</Empty></TableCell></tr>}
-        </tbody>
-      </Table>
-      <div className="table-footer"><span aria-live="polite">{mailManagement.pageRows(count.format(data.items.length), trail.length + 1)}</span><div className="pagination">
-        <Button variant="outline" disabled={!trail.length} onClick={() => setTrail(previous => previous.slice(0, -1))}><ChevronLeft size={15} />{labels.previous}</Button>
-        <Button variant="outline" disabled={data.next === null} onClick={() => {
+      {data.items.length ? <Table aria-label={pages.mailboxes.title} className="table-fixed">
+        <Table.Header><Table.Head isRowHeader>{labels.email}</Table.Head><Table.Head className="w-28 sm:w-40">{labels.status}</Table.Head></Table.Header>
+        <Table.Body items={data.items}>{item => <Table.Row>
+          <Table.Cell><Link href={`/caixas-postais/${item.id}?${scopeQuery}`} prefetch={false}
+            className="rounded-sm font-semibold break-all text-brand-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">{item.email}</Link></Table.Cell>
+          <Table.Cell><MailboxStatusBadge active={item.active} /></Table.Cell>
+        </Table.Row>}</Table.Body>
+      </Table> : <div className="p-4"><Empty>{filtered ? feedback.emptyFilter : mailManagement.emptyDomain}</Empty></div>}
+      <div className="table-footer border-t border-secondary text-sm text-tertiary"><span aria-live="polite">{mailManagement.pageRows(count.format(data.items.length), trail.length + 1)}</span><div className="pagination">
+        <Button color="secondary" isDisabled={!trail.length} iconLeading={ChevronLeft} onPress={() => setTrail(previous => previous.slice(0, -1))}>{labels.previous}</Button>
+        <Button color="secondary" isDisabled={data.next === null} iconTrailing={ChevronRight} onPress={() => {
           if (data.next !== null) setTrail([...trail, data.next])
-        }}>{labels.next}<ChevronRight size={15} /></Button>
+        }}>{labels.next}</Button>
       </div></div>
     </>}
+    </TableCard.Root>
   </section></>
 }
