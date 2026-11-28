@@ -27,4 +27,4 @@ As capturas usam três bancos administrativos de laboratório e um agente mTLS e
 - **Auditoria.** Uma tabela abre o evento na própria linha, com foco retido. Os identificadores originais aparecem na segunda expansão.
 - **Autenticação.** O novo login usa os controles Untitled UI e o asset de identidade e segurança. Better Auth continua a executar a autenticação, o segundo fator e os códigos de recuperação.
 
-O Orca registrou `gate_7af2ee4592f5` para a decisão de migração. As demais páginas de recursos continuam com seus fluxos atuais até a aprovação. No laboratório, o seletor de contexto mostra o escopo da sessão e oferece os atalhos autorizados, sem trocar o papel da conta.
+O Gate 2 `gate_7af2ee4592f5` foi aprovado. A migração das demais páginas de recursos foi iniciada. No laboratório, o seletor de contexto mostra o escopo da sessão e oferece os atalhos autorizados, sem trocar o papel da conta.
