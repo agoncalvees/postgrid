@@ -11,7 +11,7 @@ export default async function AliasPage({ searchParams }: { searchParams: Promis
   const [actor, params] = await Promise.all([requireActor(), searchParams])
   const initial = typeof params.server === 'string' && typeof params.domain === 'string' ? `${params.server}/${params.domain}` : undefined
   return <>
-    <PageHeading title={aliasMessages.title} description={aliasMessages.description} />
-    <Aliases domains={await listDomains(actor)} writable={mailWritesEnabled(actor)} initial={initial} />
+    <PageHeading title={aliasMessages.title} />
+    <Aliases domains={await listDomains(actor)} writable={mailWritesEnabled(actor)} showServer={actor.role !== null} initial={initial} />
   </>
 }

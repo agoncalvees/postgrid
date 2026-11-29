@@ -7,7 +7,7 @@ export const feedback = {
     missing: 'O domínio não está disponível para esta conta ou deixou de existir no agente. Atualize a página.',
     rate: 'Muitas consultas em sequência. Aguarde alguns segundos e tente novamente.',
     invalid: 'A consulta foi recusada. Revise a busca e os filtros.',
-    agent: 'O agente do servidor de e-mail não respondeu. Confira a conectividade em Servidores e tente novamente.',
+    agent: 'O servidor de e-mail não respondeu. Tente novamente em instantes.',
     unavailable: 'O agente do servidor ou o inventário está indisponível. Tente novamente em instantes.',
   },
   write: {
@@ -22,7 +22,7 @@ export const feedback = {
   },
   readOnly: {
     title: 'Somente leitura',
-    body: 'A escrita de e-mail está desabilitada nesta instalação ou para a sua conta. Consultas continuam disponíveis; alterações exigem habilitação no painel e no agente.',
+    body: 'A escrita de e-mail está desabilitada nesta instalação ou para sua conta. Consultas continuam disponíveis.',
   },
   scope: { label: 'Escopo', all: 'Todas as empresas da instalação', some: (count: number) => count === 1 ? '1 empresa vinculada' : `${count} empresas vinculadas` },
   writes: { enabled: 'Escrita habilitada', disabled: 'Somente leitura' },

@@ -5,7 +5,7 @@ import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { z } from 'zod'
 import { mailManagement as text } from '@/i18n/mail-management'
-import { Failure, Loading, ReadOnlyNotice } from './ui/state'
+import { Failure, Loading } from './ui/state'
 import { feedback } from '@/i18n/feedback'
 import { messages } from '@/i18n/pt-BR'
 import { mailWriteFailure, readJSON, type MailFailure } from '@/lib/request-feedback'
@@ -149,12 +149,12 @@ export function MailboxActions({ mode, scope, writable, close, done }: {
         <div><dt>{messages.labels.status}</dt><dd><span className="status" data-active={details.data.active}><span aria-hidden="true" />
           {details.data.active ? messages.labels.active : messages.labels.suspended}</span></dd></div>
       </dl>)}
-    {!action && details.data && (writable ? <div className="mail-actions">
+    {!action && details.data && writable && <div className="mail-actions">
       <Button variant="outline" onClick={() => pick('mailbox.password')}>{text.reset}</Button>
       <Button variant="outline" onClick={() => pick(details.data.active ? 'mailbox.suspend' : 'mailbox.reactivate')}>
         {details.data.active ? text.suspend : text.reactivate}
       </Button>
-    </div> : <ReadOnlyNotice />)}
+    </div>}
     {action && <form className="field-stack" onSubmit={event => void submit(event)}>
       {action === 'mailbox.create' && <label>{text.emailLocal}
         <span className="address-field"><Input autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} required maxLength={64} value={local}

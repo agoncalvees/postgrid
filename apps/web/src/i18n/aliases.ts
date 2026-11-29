@@ -1,6 +1,5 @@
 export const aliasMessages = {
   title: 'Aliases',
-  description: 'Gerencie encaminhamentos entre endereços do mesmo domínio.',
   search: 'Buscar por origem ou destino',
   clear: 'Limpar busca',
   create: 'Criar alias',

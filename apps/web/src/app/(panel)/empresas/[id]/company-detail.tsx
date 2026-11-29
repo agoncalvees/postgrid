@@ -71,7 +71,6 @@ export function CompanyDetail({
 
       <PageHeading
         title={company.name}
-        description={isMaster ? 'Domínios e gestores vinculados a esta empresa.' : 'Identificação e domínios vinculados à empresa.'}
       />
 
       {/* Identificador */}

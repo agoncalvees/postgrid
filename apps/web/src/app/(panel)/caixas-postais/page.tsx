@@ -16,7 +16,7 @@ export default async function MailboxPage({ searchParams }: { searchParams: Prom
   const first = domains[0]
   const selected = domains.some(item => `${item.serverId}/${item.name}` === requested)
     ? requested : first && `${first.serverId}/${first.name}`
-  return <><PageHeading {...page} />{selected
-    ? <Mailboxes key={selected} domains={domains} initial={selected} writable={mailWritesEnabled(actor)} />
+  return <><PageHeading title={page.title} />{selected
+    ? <Mailboxes key={selected} domains={domains} initial={selected} writable={mailWritesEnabled(actor)} showServer={actor.role !== null} />
     : <p className="empty">{messages.labels.noDomains}</p>}</>
 }

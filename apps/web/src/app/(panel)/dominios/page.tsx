@@ -15,9 +15,10 @@ export default async function Domains() {
   const actor = await requireActor()
   const domains = await listDomains(actor)
   const admin = actor.role === 'master' ? await Promise.all([listServers(actor), listCompanies(actor), listAdminDomains(actor)]) : null
-  return <><PageHeading {...page} /><Catalog title={page.title} headings={[domain, company, server]}
+  const showServer = actor.role !== null
+  return <><PageHeading title={page.title} /><Catalog title={page.title} headings={[domain, company, ...(showServer ? [server] : [])]}
     rows={domains.map(item => ({
       id: `${item.serverId}/${item.name}`,
-      cells: [{ label: item.name, href: `/caixas-postais?${new URLSearchParams({ server: item.serverId, domain: item.name })}` }, item.company, item.server],
+      cells: [{ label: item.name, href: `/caixas-postais?${new URLSearchParams({ server: item.serverId, domain: item.name })}` }, item.company, ...(showServer ? [item.server] : [])],
     }))} />{admin && <DomainAdministration servers={admin[0] ?? []} companies={admin[1]} bindings={admin[2]} />}</>
 }

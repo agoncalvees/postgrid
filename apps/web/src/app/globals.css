@@ -151,8 +151,6 @@ h1, h2, h3 { font-family: var(--font-heading); font-weight: 600; }
 .operation-body p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .operation-body .button { margin-left: 0; }
 .operation-id { font-size: 13px; }
-.scope-line { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 8px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
-.scope-line strong { color: var(--foreground); font-weight: 600; overflow-wrap: anywhere; }
 .editor-panel { margin: 0; padding: 16px 14px; border-top: 1px solid var(--line); background: #f8fafd; }
 .editor-panel h2 { margin: 0; font-size: 19px; }
 .editor-panel p { margin: 0; color: var(--muted); }

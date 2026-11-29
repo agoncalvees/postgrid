@@ -8,5 +8,5 @@ export const metadata = { title: page.title }
 
 export default async function Settings() {
   const actor = await requireActor()
-  return <><PageHeading {...page} /><TwoFactor enabled={actor.twoFactorEnabled} /></>
+  return <><PageHeading title={page.title} /><TwoFactor enabled={actor.twoFactorEnabled} /></>
 }

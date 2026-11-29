@@ -1,4 +1,5 @@
 'use client'
+import { domainOptions } from '@/lib/domain-options'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { mailboxPage, mailboxStatus, searchTerm } from '@postgrid/contracts'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
@@ -17,7 +18,7 @@ type Domain = { serverId: string; name: string; server: string; company?: string
 const { labels, pages, api } = messages
 const count = new Intl.NumberFormat('pt-BR')
 
-export function Mailboxes({ domains, initial, writable }: { domains: Domain[]; initial: string; writable: boolean }) {
+export function Mailboxes({ domains, initial, writable, showServer }: { domains: Domain[]; initial: string; writable: boolean; showServer: boolean }) {
   const queryClient = useQueryClient()
   const [mode, setMode] = useState<MailboxDialog>()
   const [operation, setOperation] = useState<{ result: OperationResult; subject?: OperationSubject }>()
@@ -57,17 +58,13 @@ export function Mailboxes({ domains, initial, writable }: { domains: Domain[]; i
     }
   }
 
-  const current = domains.find(item => `${item.serverId}/${item.name}` === scope)
   const filtered = Boolean(search || status)
   return <>{!writable && <ReadOnlyNotice />}<section className="surface" aria-label={pages.mailboxes.title}>
     <form className="toolbar mailbox-toolbar" onSubmit={submit}>
       <label className="select-label" htmlFor="mailbox-domain">{labels.domain}</label>
       <select id="mailbox-domain" className="control input" value={scope} onChange={event => {
         setScope(event.target.value); setTrail([])
-      }}>{domains.map(item => {
-        const key = `${item.serverId}/${item.name}`
-        return <option key={key} value={key}>{item.name} · {item.server}</option>
-      })}</select>
+      }}>{domainOptions(domains, showServer).map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</select>
       <select aria-label={labels.status} className="control input" value={status ?? ''} onChange={event => {
         const selection = mailboxStatus.safeParse(event.target.value)
         setStatus(selection.data); setTrail([])
@@ -83,8 +80,6 @@ export function Mailboxes({ domains, initial, writable }: { domains: Domain[]; i
       {filtered && <Button variant="ghost" onClick={() => { setDraft(''); setSearch(''); setStatus(undefined); setTrail([]); setInvalid(false) }}>{mailManagement.clearFilters}</Button>}
       {writable && <Button onClick={() => setMode({ action: 'mailbox.create' })}>{mailManagement.add}</Button>}
     </form>
-    {current && <p className="scope-line"><span>{labels.domain} <strong>{current.name}</strong></span>
-      <span>{labels.server} <strong>{current.server}</strong></span>{current.company && <span>{labels.company} <strong>{current.company}</strong></span>}</p>}
     {operation && <OperationNotice key={operation.result.operation} value={operation.result} subject={operation.subject} update={update} />}
     {mode && <MailboxActions mode={mode} scope={{ server, domain }} writable={writable} close={() => setMode(undefined)} done={update} />}
     {invalid && <Failure message={api.invalid} />}

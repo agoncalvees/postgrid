@@ -1,5 +1,6 @@
 'use client'
 
+import { domainOptions } from '@/lib/domain-options'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from './ui/button'
@@ -15,11 +16,13 @@ const scopeKey = (domain: Domain) => domain.serverId + '/' + domain.name
 const format = new Intl.NumberFormat('pt-BR', { style: 'unit', unit: 'byte', notation: 'compact' })
 const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
-export function Storage({ domains }: { domains: Domain[] }) {
+export function Storage({ domains, showServer }: { domains: Domain[]; showServer: boolean }) {
   const [kind, setKind] = useState<'domain' | 'server' | 'company'>('domain')
   const [selection, setSelection] = useState('')
   const key = (domain: Domain) => kind === 'server' ? domain.serverId : kind === 'company' ? domain.companyId : scopeKey(domain)
-  const options = new Map(domains.map(domain => [key(domain), kind === 'server' ? domain.server : kind === 'company' ? domain.company : domain.name + ' · ' + domain.server]))
+  const options = kind === 'domain'
+    ? new Map(domainOptions(domains, showServer).map(item => [item.key, item.label]))
+    : new Map(domains.map(domain => [key(domain), kind === 'server' ? domain.server : domain.company]))
   const current = options.has(selection) ? selection : options.keys().next().value
   const group = domains.filter(domain => key(domain) === current)
   const summary = useQuery({
@@ -55,8 +58,8 @@ export function Storage({ domains }: { domains: Domain[] }) {
       <label className="select-label" htmlFor="storage-kind">{text.groupBy}</label>
       <select id="storage-kind" className="control input" value={kind} onChange={event => {
         setKind(event.target.value as typeof kind); setSelection('')
-      }}><option value="domain">{text.kinds.domain}</option><option value="company">{text.kinds.company}</option><option value="server">{text.kinds.server}</option></select>
-      <label className="select-label" htmlFor="storage-scope">{text.scope}</label>
+      }}><option value="domain">{text.kinds.domain}</option><option value="company">{text.kinds.company}</option>{showServer && <option value="server">{text.kinds.server}</option>}</select>
+      <label className="select-label" htmlFor="storage-scope">{text.kinds[kind]}</label>
       <select id="storage-scope" className="control input" value={current} onChange={event => setSelection(event.target.value)}>
         {[...options].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
       </select>
@@ -72,18 +75,18 @@ export function Storage({ domains }: { domains: Domain[] }) {
       </div>
       {truncated && <p className="state state-warning">{text.truncated(group.length)}</p>}
       <ul className="sample-list" aria-label={text.samples}>{records.map(({ domain, sample, failure }) => <li key={scopeKey(domain)}>
-        <strong>{domain.name}</strong> · {domain.server} · {sample
+        <strong>{domain.name}</strong>{showServer && <> · {domain.server}</>} · {sample
           ? <>{text.sampledAt(date.format(new Date(sample.sampledAt)))}{!sample.complete && <> · <em>{text.partialSample}</em></>}</>
           : <span className="sample-failure">{failure ?? text.unavailable}</span>}
       </li>)}</ul>
-      <Table aria-label={text.table}><thead><tr><TableHead>{text.mailbox}</TableHead><TableHead>{text.server}</TableHead>
+      <Table aria-label={text.table}><thead><tr><TableHead>{text.mailbox}</TableHead>{showServer && <TableHead>{text.server}</TableHead>}
         <TableHead>{text.disk}</TableHead><TableHead>{text.logical}</TableHead></tr></thead>
         <tbody>{readings.map(item => <tr key={scopeKey(item.scope) + '/' + item.id}>
-          <TableCell>{item.email}</TableCell><TableCell>{item.scope.server}</TableCell>
+          <TableCell>{item.email}</TableCell>{showServer && <TableCell>{item.scope.server}</TableCell>}
           <TableCell>{item.available ? format.format(item.diskBytes) : text.unavailableCell}</TableCell>
           <TableCell>{item.available ? format.format(item.logicalBytes) : text.unavailableCell}</TableCell>
         </tr>)}
-        {!readings.length && <tr><TableCell colSpan={4}><Empty>{text.empty}</Empty></TableCell></tr>}</tbody>
+        {!readings.length && <tr><TableCell colSpan={showServer ? 4 : 3}><Empty>{text.empty}</Empty></TableCell></tr>}</tbody>
       </Table>
     </>}
   </section>

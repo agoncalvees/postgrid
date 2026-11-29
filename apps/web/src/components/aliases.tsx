@@ -1,5 +1,6 @@
 'use client'
 
+import { domainOptions } from '@/lib/domain-options'
 import { useQuery } from '@tanstack/react-query'
 import { aliasMutation, aliasPage, searchTerm, type aliasItem } from '@postgrid/contracts'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
@@ -22,7 +23,7 @@ const key = (item: Choice) => `${item.serverId}/${item.name}`
 const { labels } = messages
 const count = new Intl.NumberFormat('pt-BR')
 
-export function Aliases({ domains, writable, initial }: { domains: Choice[]; writable: boolean; initial?: string }) {
+export function Aliases({ domains, writable, initial, showServer }: { domains: Choice[]; writable: boolean; initial?: string; showServer: boolean }) {
   const [scope, setScope] = useState(initial && domains.some(item => key(item) === initial) ? initial : domains[0] ? key(domains[0]) : '')
   const [trail, setTrail] = useState<number[]>([])
   const [draft, setDraft] = useState('')
@@ -80,7 +81,6 @@ export function Aliases({ domains, writable, initial }: { domains: Choice[]; wri
   }
 
   if (!scope) return <Empty>{labels.noDomains}</Empty>
-  const current = domains.find(item => key(item) === scope)
   const data = listing.data
   const columns = writable ? 3 : 2
   return <>{!writable && <ReadOnlyNotice />}<section className="surface" aria-label={text.title}>
@@ -88,7 +88,7 @@ export function Aliases({ domains, writable, initial }: { domains: Choice[]; wri
       <label className="select-label" htmlFor="alias-scope">{labels.domain}</label>
       <select id="alias-scope" className="control input" disabled={busy} value={scope} onChange={event => {
         setScope(event.target.value); setTrail([]); setEditor(undefined); setReceipt(undefined)
-      }}>{domains.map(item => <option key={key(item)} value={key(item)}>{item.name} · {item.server}</option>)}</select>
+      }}>{domainOptions(domains, showServer).map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</select>
       <label className="search"><Search size={16} aria-hidden="true" />
         <Input aria-label={text.search} placeholder={text.search} maxLength={80} value={draft} onChange={event => setDraft(event.target.value)} />
       </label>
@@ -96,8 +96,6 @@ export function Aliases({ domains, writable, initial }: { domains: Choice[]; wri
       {search && <Button variant="ghost" onClick={() => { setDraft(''); setSearch(''); setTrail([]); setInvalidSearch(false) }}>{text.clear}</Button>}
       {writable && <Button disabled={busy} onClick={() => open({ action: 'alias.create' })}>{text.create}</Button>}
     </form>
-    {current && <p className="scope-line"><span>{labels.domain} <strong>{current.name}</strong></span>
-      <span>{labels.server} <strong>{current.server}</strong></span>{current.company && <span>{labels.company} <strong>{current.company}</strong></span>}</p>}
     {receipt && <OperationNotice key={receipt.result.operation} value={receipt.result} subject={receipt.subject} update={update} />}
     {invalidSearch && <Failure message={messages.api.invalid} />}
     {editor && <form key={editor.action + ('item' in editor ? editor.item.id : '')} className="editor-panel field-stack"

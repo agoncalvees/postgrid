@@ -4,7 +4,6 @@ export const storageMessages = {
   noDomains: 'Nenhum domínio disponível para esta conta.',
   groupBy: 'Agrupar por',
   kinds: { domain: 'Domínio', company: 'Empresa', server: 'Servidor' },
-  scope: 'Escopo',
   refresh: 'Atualizar',
   loading: 'Consultando as últimas coletas dos agentes…',
   failed: 'Não foi possível obter o consumo. O agente pode estar indisponível.',

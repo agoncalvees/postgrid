@@ -62,6 +62,11 @@ test('master consulta empresas, domínios, caixas e auditoria', async ({ page })
 
 test('gestor vê somente a própria empresa e não consegue atravessar o escopo', async ({ page }) => {
   await login(page, 'MANAGER')
+  const content = page.getByRole('main')
+  await expect(content.getByRole('link', { name: 'Caixas postais', exact: true })).toBeVisible()
+  await expect(content.getByRole('link', { name: 'Aliases', exact: true })).toBeVisible()
+  await page.getByRole('navigation').getByRole('link', { name: 'Domínios', exact: true }).click()
+  await expect(page.getByRole('columnheader', { name: 'Servidor', exact: true })).toHaveCount(0)
   await page.getByRole('navigation').getByRole('link', { name: 'Empresas' }).click()
   const companies = page.getByRole('grid', { name: 'Empresas', exact: true })
   await expect(companies.getByRole('rowheader').getByText('Aroeira Labs', { exact: true })).toBeVisible()

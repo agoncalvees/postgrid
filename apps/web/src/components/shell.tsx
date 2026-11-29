@@ -1,6 +1,6 @@
 'use client'
 
-import { Building07, ChevronDown, ClockRewind, Globe02, HardDrive, HomeLine, LayoutAlt01, Link03, Lock01, LogOut01, Mail01, Menu02, Server01, Settings01, XClose } from '@untitledui/icons'
+import { Building07, ClockRewind, Globe02, HardDrive, HomeLine, LayoutAlt01, Link03, LogOut01, Mail01, Menu02, Server01, Settings01, XClose } from '@untitledui/icons'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useRef, useState, type FC, type HTMLAttributes, type ReactNode } from 'react'
@@ -19,8 +19,7 @@ type Identity = {
   name: string
   provider: string
   role: 'master' | 'operator' | null
-  companies: { id: string; name: string }[] | null
-  writable: boolean
+  companies: string[] | null
 }
 type NavLink = { href: string; label: string; icon: FC<HTMLAttributes<HTMLOrSVGElement>> }
 
@@ -38,14 +37,15 @@ const links = {
 } satisfies Record<string, NavLink>
 
 function navigation(role: Identity['role']) {
-  const mail = [links.domains, links.mailboxes, links.aliases, links.storage]
+  const email = [links.mailboxes, links.aliases, links.storage]
   if (role) return [
-    { label: 'Administração', items: [links.overview, links.companies, ...(role === 'master' ? [links.audit] : [])] },
-    { label: 'Infraestrutura', items: [links.servers, ...mail] },
+    { label: 'Operação', items: [links.overview, ...email] },
+    { label: 'Administração', items: [links.companies, links.domains, links.servers, ...(role === 'master' ? [links.audit] : [])] },
     { label: 'Conta', items: [links.settings] },
   ]
   return [
-    { label: 'Empresa', items: [links.overview, links.companies, ...mail] },
+    { label: 'E-mail', items: [links.overview, ...email] },
+    { label: 'Empresa', items: [links.domains, links.companies] },
     { label: 'Conta', items: [{ ...links.settings, label: 'Segurança da conta' }] },
   ]
 }
@@ -54,37 +54,19 @@ function isCurrent(href: string, pathname: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/')
 }
 
-function Context({ identity, onNavigate }: { identity: Identity; onNavigate?: () => void }) {
-  const disclosure = useRef<HTMLDetailsElement>(null)
+function Context({ identity }: { identity: Identity }) {
   const scoped = identity.companies
   const heading = scoped === null ? shell.installation : scoped.length === 1 ? 'Empresa' : 'Empresas vinculadas'
-  const context = scoped === null ? identity.provider : scoped.length === 1 ? scoped[0].name : feedback.scope.some(scoped.length)
+  const context = scoped === null ? identity.provider : scoped.length === 1 ? scoped[0] : feedback.scope.some(scoped.length)
   const Icon = scoped === null ? Server01 : Building07
 
-  function close() {
-    if (disclosure.current) disclosure.current.open = false
-    onNavigate?.()
-  }
-
-  return <details ref={disclosure} className="pg-index-context">
-    <summary aria-label={heading + ': ' + context} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-secondary bg-primary px-2.5 py-1.5 text-sm outline-focus-ring hover:bg-primary_hover focus-visible:outline-2">
-      <Icon aria-hidden="true" className="size-4 shrink-0 text-fg-tertiary" />
-      <span className="pg-index-context-name min-w-0 flex-1 wrap-anywhere">
-        <span className="block text-xs text-tertiary">{heading}</span>
-        <strong className="font-semibold text-primary">{context}</strong>
-      </span>
-      <ChevronDown aria-hidden="true" className="pg-index-context-chevron size-4 shrink-0 text-fg-tertiary" />
-    </summary>
-    <div className="pg-index-context-links rounded-md border border-secondary bg-primary p-1">
-      <Link href="/" onClick={close} className="block rounded px-2.5 py-2 text-sm text-primary outline-focus-ring hover:bg-primary_hover focus-visible:outline-2">
-        {scoped === null ? 'Visão da instalação' : 'Visão da empresa'}
-      </Link>
-      <Link href={scoped?.length === 1 ? '/empresas/' + encodeURIComponent(scoped[0].id) : '/empresas'} onClick={close}
-        className="block rounded px-2.5 py-2 text-sm text-primary outline-focus-ring hover:bg-primary_hover focus-visible:outline-2">
-        {scoped?.length === 1 ? 'Detalhes da empresa' : 'Ver empresas'}
-      </Link>
-    </div>
-  </details>
+  return <div className="pg-index-context flex min-h-11 items-center gap-2 px-2.5 py-1.5" title={context}>
+    <Icon aria-hidden="true" className="size-4 shrink-0 text-fg-tertiary" />
+    <span className="pg-index-context-name min-w-0 flex-1 wrap-anywhere">
+      <span className="block text-xs text-tertiary">{heading}</span>
+      <strong className="text-sm font-semibold text-primary">{context}</strong>
+    </span>
+  </div>
 }
 
 function Profile({ identity }: { identity: Identity }) {
@@ -126,7 +108,6 @@ export function Shell({ identity, children }: { identity: Identity; children: Re
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const pilot = pathname === '/' || isCurrent(links.companies.href, pathname) || isCurrent(links.audit.href, pathname)
-  const restrictedWrite = !identity.writable && (isCurrent(links.mailboxes.href, pathname) || isCurrent(links.aliases.href, pathname))
 
   function closeMenu() {
     setMenuOpen(false)
@@ -144,7 +125,7 @@ export function Shell({ identity, children }: { identity: Identity; children: Re
             aria-label={menuOpen ? redesignCopy.shell.closeMenu : redesignCopy.shell.openMenu} aria-expanded={menuOpen}
             aria-controls="pg-main-navigation" onPress={() => setMenuOpen(open => !open)} />
         </div>
-        <Context identity={identity} onNavigate={closeMenu} />
+        <Context identity={identity} />
       </header>
       <aside aria-label="Navegação do painel" className="pg-index-sidebar" onKeyDown={event => {
         if (event.key === 'Escape' && menuOpen) { closeMenu(); menuButton.current?.focus() }
@@ -175,9 +156,6 @@ export function Shell({ identity, children }: { identity: Identity; children: Re
         <Profile identity={identity} />
       </aside>
       <main id="conteudo" data-pg-pilot={pilot || undefined} tabIndex={-1} className="mx-auto w-full min-w-0 max-w-container px-4 py-7 outline-hidden sm:px-8 lg:px-10 lg:py-11">
-        {restrictedWrite && <p className="mb-5 flex items-center gap-2 border-l-2 border-tertiary bg-secondary_subtle px-3 py-2 text-sm text-secondary">
-          <Lock01 className="size-4 shrink-0" aria-hidden="true" />{feedback.writes.disabled}
-        </p>}
         {children}
       </main>
     </div>

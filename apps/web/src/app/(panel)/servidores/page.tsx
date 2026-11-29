@@ -14,7 +14,7 @@ export default async function Servers() {
   const [servers, domains] = await Promise.all([listServers(actor), listDomains(actor)])
   if (!servers) notFound()
   const count = new Intl.NumberFormat(locale)
-  return <><PageHeading {...page} /><Catalog title={page.title} headings={[messages.labels.name, messages.pages.domains.title]}
+  return <><PageHeading title={page.title} /><Catalog title={page.title} headings={[messages.labels.name, messages.pages.domains.title]}
     rows={servers.map(server => ({ id: server.id, cells: [server.name,
       count.format(domains.filter(item => item.serverId === server.id).length)] }))} />{actor.role === 'master' && <ServerAdministration servers={servers} />}</>
 }

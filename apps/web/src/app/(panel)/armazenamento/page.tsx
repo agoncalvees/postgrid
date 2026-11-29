@@ -7,7 +7,8 @@ import { storageMessages } from '@/i18n/storage'
 export const metadata = { title: storageMessages.title }
 
 export default async function StoragePage() {
-  const domains = await listDomains(await requireActor())
+  const actor = await requireActor()
+  const domains = await listDomains(actor)
   return <><PageHeading title={storageMessages.title} description={storageMessages.description} />
-    <Storage domains={domains} /></>
+    <Storage domains={domains} showServer={actor.role !== null} /></>
 }
