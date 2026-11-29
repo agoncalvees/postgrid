@@ -17,7 +17,6 @@ import { can } from '@/server/permissions'
 
 export const metadata = { title: messages.pages.overview.title }
 
-const date = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' })
 const format = new Intl.NumberFormat(locale)
 
 const onboardingArt = {
@@ -60,8 +59,15 @@ export default async function Dashboard() {
     return <>
       <PageHeading title={title} />
       {writeState}
+      <section aria-labelledby="overview-manager-domains" className="mb-6 flex flex-wrap items-center justify-between gap-4 border-y border-secondary py-4">
+        <div className="min-w-0">
+          <h2 id="overview-manager-domains" className="text-lg font-semibold tracking-tight text-primary">{text.managerDomainsTitle}</h2>
+          <p className="mt-0.5 text-sm text-tertiary">{text.managerDomains(overview.domains)}</p>
+        </div>
+        {overview.domains > 0 && <Button size="sm" color="secondary" href="/dominios">{text.viewDomains}</Button>}
+      </section>
       {overview.domains === 0
-        ? <p className="text-sm text-tertiary">{text.noDomains}</p>
+        ? <p className="max-w-prose text-sm text-pretty text-tertiary">{text.noDomains}</p>
         : <section aria-labelledby="overview-mail" className="border-y border-secondary py-5">
           <h2 id="overview-mail" className="mb-3 text-lg font-semibold text-primary">E-mail</h2>
           <div className="flex flex-wrap gap-2">
@@ -77,10 +83,11 @@ export default async function Dashboard() {
     id: server.id,
     name: server.name,
     health: { tone: server.health, label: text.health[server.health] },
-    checkedAt: server.checkedAt ? text.checkedAt(`${date.format(new Date(server.checkedAt))} UTC`) : text.notChecked,
+    checkedAt: server.checkedAt,
   })).sort((left, right) => Number(right.health.tone === 'unavailable') - Number(left.health.tone === 'unavailable'))
 
-  const agentsPanel = <AgentsPanel title={text.agentsTitle} rows={agents} empty={text.agentsEmpty} allLabel={text.agentsAll} />
+  const agentsPanel = <AgentsPanel title={text.agentsTitle} description={text.agentsDescription} rows={agents} empty={text.agentsEmpty}
+    allLabel={text.agentsAll} notChecked={text.notChecked} moreLabel={text.agentsMore(agents.length)} />
 
   if (overview.domains === 0) {
     const onboarding = text.onboarding
@@ -115,11 +122,10 @@ export default async function Dashboard() {
 
   const audit = can(actor.role, 'audit') ? await auditPresentation(actor) : null
   const failures = audit?.filter(event => ['error', 'warning'].includes(auditOutcome(event.result).color)) ?? []
-  const activity: ActivityRow[] = failures.slice(0, 6).map(event => ({
+  const activity: ActivityRow[] = failures.slice(0, 4).map(event => ({
     id: String(event.id),
     action: auditActionLabel(event.action, event.result),
     detail: text.activityBy(event.resourceName ?? auditResourceLabel(event.action), event.actorName),
-    date: `${date.format(event.time)} UTC`,
     dateTime: event.time.toISOString(),
     outcome: auditOutcome(event.result),
   }))
@@ -138,7 +144,7 @@ export default async function Dashboard() {
       {agentsPanel}
       {audit && <RecentActivity title={text.activityTitle} allLabel={text.auditAll} rows={activity}
         empty={audit.length ? text.auditClean(audit.length) : text.activityEmpty} targetLabel={text.activityTarget}
-        summary={failures.length > activity.length ? text.auditIssues(failures.length, audit.length) : undefined} />}
+        summary={failures.length > activity.length ? text.auditIssues(failures.length, audit.length, activity.length) : undefined} />}
     </div>
   </>
 }

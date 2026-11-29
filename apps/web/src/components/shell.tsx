@@ -91,12 +91,12 @@ function Profile({ identity }: { identity: Identity }) {
     .map(word => Array.from(word ?? '')[0] ?? '').join('').toUpperCase() || '?'
   return <section aria-label="Conta conectada" className="mt-auto border-t border-secondary pt-3">
     <div className="pg-index-profile flex items-center gap-2">
-      <Avatar size="sm" initials={initials} alt="" />
+      <Avatar size="sm" initials={initials} alt="" className="pg-index-avatar" />
       <div className="pg-index-profile-name min-w-0 flex-1 wrap-anywhere">
         <p className="text-sm font-semibold text-primary">{identity.name}</p>
         <p className="text-xs text-tertiary">{shell.roles[identity.role ?? 'manager']}</p>
       </div>
-      <ButtonUtility size="sm" color="tertiary" icon={LogOut01} tooltip={shell.signOut} isDisabled={signingOut} onPress={signOut} />
+      <ButtonUtility size="sm" color="tertiary" icon={LogOut01} tooltip={shell.signOut} isDisabled={signingOut} onPress={signOut} className="pg-index-sign-out" />
     </div>
     {failed && <p className="mt-2 wrap-anywhere text-sm text-error-primary" role="alert">{messages.api.unavailable}</p>}
   </section>
@@ -115,7 +115,7 @@ export function Shell({ identity, children }: { identity: Identity; children: Re
 
   return <AriaRouter>
     <div className="pg-index" data-collapsed={collapsed} data-menu-open={menuOpen}>
-      <a href="#conteudo" className="sr-only z-50 rounded-md bg-brand-solid px-3 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+      <a href="#conteudo" className="pg-index-skip-link fixed -top-16 left-3 z-50 rounded-md bg-brand-solid px-3 py-2 text-sm font-semibold text-white shadow-md focus-visible:top-3 focus-visible:outline-2 focus-visible:outline-offset-2">
         {feedback.skip}
       </a>
       <header className="pg-index-mobile border-b border-secondary bg-primary px-4 py-3 lg:hidden">
@@ -131,11 +131,12 @@ export function Shell({ identity, children }: { identity: Identity; children: Re
         if (event.key === 'Escape' && menuOpen) { closeMenu(); menuButton.current?.focus() }
       }}>
         <div className="pg-index-brand hidden gap-2 lg:flex">
-          <Link href="/" aria-label={redesignCopy.shell.home} className="rounded outline-focus-ring focus-visible:outline-2">
-            {collapsed ? <BrandMark /> : <Brand className="pg-index-wordmark" />}
+          <Link href="/" aria-label={redesignCopy.shell.home} className="pg-index-brand-link rounded outline-focus-ring focus-visible:outline-2">
+            <BrandMark className="pg-index-brand-mark" />
+            <span className="pg-index-brand-name text-lg font-semibold tracking-tight text-primary">{messages.brand}</span>
           </Link>
           <ButtonUtility icon={LayoutAlt01} color="tertiary" aria-label={collapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
-            aria-expanded={!collapsed} aria-controls="pg-main-navigation" onPress={() => setCollapsed(value => !value)} />
+            aria-expanded={!collapsed} aria-controls="pg-main-navigation" onPress={() => setCollapsed(value => !value)} className="pg-index-collapse" />
         </div>
         <div className="hidden lg:block"><Context identity={identity} /></div>
         <nav id="pg-main-navigation" aria-label={shell.navigation} className="flex flex-col gap-4">
@@ -145,7 +146,7 @@ export function Shell({ identity, children }: { identity: Identity; children: Re
               {group.items.map(item => <li key={item.href}>
                 <Tooltip title={item.label} placement="right" isDisabled={!collapsed}>
                   <NavItemBase type="link" href={item.href} icon={item.icon}
-                    current={isCurrent(item.href, pathname)} onClick={closeMenu} className="pg-nav-item">
+                    aria-label={item.label} current={isCurrent(item.href, pathname)} onClick={closeMenu} className="pg-nav-item">
                     {item.label}
                   </NavItemBase>
                 </Tooltip>

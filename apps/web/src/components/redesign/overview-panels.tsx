@@ -7,10 +7,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Badge } from '@/components/base/badges/badges'
 import { Button } from '@/components/base/buttons/button'
+import { LocalDateTime } from '@/components/redesign/local-date-time'
 
 export type Health = 'ok' | 'read_only' | 'unavailable' | 'unknown'
-export type AgentRow = { id: string; name: string; health: { label: string; tone: Health }; checkedAt: string }
-export type ActivityRow = { id: string; date: string; dateTime: string; action: string; detail: string; outcome: { label: string; color: 'success' | 'error' | 'warning' | 'gray' } }
+export type AgentRow = { id: string; name: string; health: { label: string; tone: Health }; checkedAt: string | null }
+export type ActivityRow = { id: string; dateTime: string; action: string; detail: string; outcome: { label: string; color: 'success' | 'error' | 'warning' | 'gray' } }
 export type StepState = 'done' | 'current' | 'todo'
 export type OnboardingStep = { id: string; title: string; hint: string; state: StepState; stateLabel: string; action?: { label: string; href: string } }
 
@@ -77,11 +78,11 @@ export function Onboarding({ title, description, artSrc, artAlt, stepsLabel, ste
 }
 
 /** Lista o estado que cada agente informou na última verificação; não deriva saúde do e-mail. */
-export function AgentsPanel({ title, rows, empty, allLabel }: {
-  title: string; rows: AgentRow[]; empty: string; allLabel: string
+export function AgentsPanel({ title, description, rows, empty, allLabel, notChecked, moreLabel }: {
+  title: string; description: string; rows: AgentRow[]; empty: string; allLabel: string; notChecked: string; moreLabel: string
 }) {
   return <section aria-labelledby="overview-agents" className="min-w-0">
-    <SectionHead id="overview-agents" title={title} />
+    <SectionHead id="overview-agents" title={title} description={description} />
     {rows.length === 0
       ? <p className="border-b border-secondary py-6 text-sm text-tertiary">{empty}</p>
       : <ul className="divide-y divide-secondary border-b border-secondary">
@@ -91,11 +92,14 @@ export function AgentsPanel({ title, rows, empty, allLabel }: {
             <p className="truncate text-sm font-medium text-primary" title={row.name}>{row.name}</p>
             <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
               <Badge type="pill-color" color={healthColor[row.health.tone]} size="sm">{row.health.label}</Badge>
-              <span className="text-xs text-quaternary">{row.checkedAt}</span>
+              {row.checkedAt
+                ? <LocalDateTime value={row.checkedAt} className="pg-local-date-time text-xs text-quaternary tabular-nums" />
+                : <span className="text-xs text-quaternary">{notChecked}</span>}
             </p>
           </div>
         </li>)}
       </ul>}
+    {rows.length > 4 && <p className="pt-2 text-xs text-tertiary">{moreLabel}</p>}
     <div className="pt-3">
       <Link className={linkClass} href="/servidores">{allLabel}</Link>
     </div>
@@ -117,7 +121,7 @@ export function RecentActivity({ title, summary, rows, allLabel, empty, targetLa
             <p className="line-clamp-2 text-xs wrap-anywhere text-tertiary" title={row.detail}><span className="sr-only">{targetLabel}: </span>{row.detail}</p>
           </div>
           <Badge type="pill-color" color={row.outcome.color} size="sm" className="justify-self-end">{row.outcome.label}</Badge>
-          <time dateTime={row.dateTime} className="col-span-2 text-xs text-quaternary tabular-nums">{row.date}</time>
+          <LocalDateTime value={row.dateTime} className="pg-local-date-time col-span-2 text-xs text-quaternary tabular-nums" />
         </li>)}
       </ol>}
     <div className="pt-3">

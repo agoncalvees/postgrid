@@ -49,7 +49,7 @@ export function Login() {
   }
 
   return <>
-    <header className="page-heading"><h1>{factor ? t.codeTitle : t.title}</h1><p>{factor ? t.codeDescription : t.description}</p></header>
+    <header className="page-heading"><h1>{factor ? t.codeTitle : t.title}</h1><p className="text-pretty">{factor ? t.codeDescription : t.description}</p></header>
     {factor ? <form className="field-stack" onSubmit={verify}>
       <div className="grid gap-1.5"><label htmlFor="login-factor" className="text-sm font-semibold">{factor === 'totp' ? t.code : t.backup}</label>
         <InputBase id="login-factor" key={factor} autoFocus value={code} onChange={event => setCode(event.target.value)}
