@@ -9,37 +9,68 @@ import (
 	"unicode/utf8"
 )
 
+// The legacy schema uses INT UNSIGNED for virtual_domains.id and BIGINT
+// UNSIGNED for mailbox and alias identifiers. Row identifiers travel as decimal
+// strings in JSON because they can exceed the 2^53 integer range of JavaScript.
 type domainScope struct {
-	ID   int32
+	ID   uint32
 	Name string
 }
 type mailboxQuery struct {
 	scope  domainScope
 	limit  int
-	after  int32
+	after  uint64
 	search string
 	active any
 }
 type mailbox struct {
-	ID     int32  `json:"id"`
+	ID     uint64 `json:"id,string"`
 	Email  string `json:"email"`
 	Active bool   `json:"active"`
 }
 type mailboxPage struct {
 	Items []mailbox `json:"items"`
-	Next  *int32    `json:"next"`
+	Next  *uint64   `json:"next,string"`
 }
 
 var domainPattern = regexp.MustCompile(`^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
-var numberPattern = regexp.MustCompile(`^[1-9][0-9]{0,9}$`)
+var domainIDPattern = regexp.MustCompile(`^[1-9][0-9]{0,9}$`)
+var rowIDPattern = regexp.MustCompile(`^[1-9][0-9]{0,19}$`)
 var invalidQuery = errors.New("invalid query")
 
-func positiveID(value string) (int32, error) {
-	if !numberPattern.MatchString(value) {
+// domainID accepts the canonical decimal form of a positive INT UNSIGNED.
+func domainID(value string) (uint32, error) {
+	if !domainIDPattern.MatchString(value) {
 		return 0, invalidQuery
 	}
-	parsed, err := strconv.ParseInt(value, 10, 32)
-	return int32(parsed), err
+	parsed, err := strconv.ParseUint(value, 10, 32)
+	if err != nil {
+		return 0, invalidQuery
+	}
+	return uint32(parsed), nil
+}
+
+// rowID accepts the canonical decimal form of a positive BIGINT UNSIGNED.
+func rowID(value string) (uint64, error) {
+	if !rowIDPattern.MatchString(value) {
+		return 0, invalidQuery
+	}
+	parsed, err := strconv.ParseUint(value, 10, 64)
+	if err != nil {
+		return 0, invalidQuery
+	}
+	return parsed, nil
+}
+
+func smallPositive(value string, max int) (int, error) {
+	if !domainIDPattern.MatchString(value) || len(value) > 3 {
+		return 0, invalidQuery
+	}
+	parsed, err := strconv.Atoi(value)
+	if err != nil || parsed > max {
+		return 0, invalidQuery
+	}
+	return parsed, nil
 }
 
 func validDomain(name string) bool {
@@ -58,19 +89,19 @@ func parseMailboxQuery(params url.Values) (mailboxQuery, error) {
 			return query, invalidQuery
 		}
 	}
-	id, err := positiveID(params.Get("domainId"))
+	id, err := domainID(params.Get("domainId"))
 	name := params.Get("domainName")
 	if err != nil || !validDomain(name) {
 		return query, invalidQuery
 	}
-	limit, err := positiveID(params.Get("limit"))
-	if err != nil || limit > 100 {
+	limit, err := smallPositive(params.Get("limit"), 100)
+	if err != nil {
 		return query, invalidQuery
 	}
 	query.scope = domainScope{ID: id, Name: name}
-	query.limit = int(limit)
+	query.limit = limit
 	if params.Has("after") {
-		query.after, err = positiveID(params.Get("after"))
+		query.after, err = rowID(params.Get("after"))
 		if err != nil {
 			return query, invalidQuery
 		}

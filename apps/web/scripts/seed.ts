@@ -96,7 +96,7 @@ async function seed() {
         }).onConflictDoNothing()
         await tx.insert(domain).values([
           { providerId, serverId: secondaryServer, legacyId: 1, name: 'oficinas.aroeira.test', companyId: organizations[0].id },
-          { providerId, serverId: secondaryServer, legacyId: 2, name: 'operacao.jatoba.test', companyId: organizations[1].id },
+          { providerId, serverId: secondaryServer, legacyId: 4_000_000_002, name: 'operacao.jatoba.test', companyId: organizations[1].id },
         ]).onConflictDoNothing()
       }
     })

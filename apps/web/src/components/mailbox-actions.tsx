@@ -17,7 +17,7 @@ type Receipt = z.output<typeof panelOperationReceipt>
 type MailAction = z.output<typeof mailMutation>['action']
 export type OperationResult = Receipt | { operation: string; status: 'failed'; code: null; reason: MailFailure; resourceId: null }
 export type OperationSubject = { action: MailAction; target: string }
-export type MailboxDialog = { action: 'mailbox.create' } | { action: 'detail'; id: number }
+export type MailboxDialog = { action: 'mailbox.create' } | { action: 'detail'; id: string }
 
 export async function submitMailAction(input: z.output<typeof mailMutation>, endpoint = '/api/mailboxes'): Promise<OperationResult> {
   try {

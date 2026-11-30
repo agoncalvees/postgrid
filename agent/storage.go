@@ -11,7 +11,7 @@ import (
 )
 
 type usage struct {
-	ID        int32  `json:"id"`
+	ID        uint64 `json:"id,string"`
 	Email     string `json:"email"`
 	Disk      int64  `json:"diskBytes"`
 	Logical   int64  `json:"logicalBytes"`
@@ -28,7 +28,7 @@ func collectUsage(ctx context.Context, db *sql.DB, scope domainScope, root strin
 	result := usageSnapshot{SampledAt: time.Now().UTC(), Complete: true, Items: []usage{}}
 	rows, err := db.QueryContext(ctx, `
 		SELECT u.id, u.email FROM virtual_users u JOIN virtual_domains d ON d.id=u.domain_id
-		WHERE d.id=? AND BINARY d.name=? ORDER BY u.id LIMIT 501
+		WHERE d.id=? AND BINARY d.name=? AND u.email IS NOT NULL ORDER BY u.id LIMIT 501
 	`, scope.ID, scope.Name)
 	if err != nil {
 		return result, err

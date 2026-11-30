@@ -1,0 +1,8 @@
+Postgrid agente · Papa1 · somente leitura
+Versão: 2026.11.30-papa1-readonly-rc2
+Binário: bin/postgrid-agent (Linux AMD64, ELF estático, CGO_ENABLED=0)
+SHA-256 do binário: 650838e3e6233244edfbc84835cef7bd1c1e1d3a81314146755f1bd744490fae
+Build: go1.25.14, -tags readonly -trimpath -buildvcs=false -ldflags "-s -w -buildid= -X main.version=2026.11.30-papa1-readonly-rc2"
+Digest das fontes do agente (sha256 de sha256sum dos .go não-teste, go.mod e go.sum, ordenados): bd40054f69ae83a0a4f2e6d55a867ba992c57ac1a7b20a8560f0666adfe7c31c
+Data de geração: 2026-11-30T15:05:02Z
+Repositório: árvore local sem Git; cópia integral preservada junto ao pacote (postgrid-fonte-2026.11.30-papa1-readonly-rc2.tar.gz).

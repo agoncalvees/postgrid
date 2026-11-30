@@ -2,6 +2,7 @@
 set -euo pipefail
 export LC_ALL=C
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 db_socket=
 db_user=
@@ -61,6 +62,23 @@ dovecot_value() {
     actual=$(doveconf -h "$1" 2>/dev/null) && [[ $actual == "$2" ]]
 }
 
+# Dovecot 2.4 accepts default_password_scheme inside `passdb sql { }`. The
+# global value read by `doveconf -h` does not reflect that block, so the
+# effective scheme of every SQL passdb is derived from `doveconf -n`.
+# Only passdb names and schemes leave the parser; the configuration is not printed.
+dovecot_sql_passdb_schemes() {
+    doveconf -n 2>/dev/null | awk -f "$script_dir/dovecot-passdb-scheme.awk"
+}
+
+sql_passdbs_use() {
+    local expected=$1 schemes scheme
+    schemes=$(dovecot_sql_passdb_schemes) || return 1
+    [[ -n $schemes ]] || return 1
+    while read -r _ scheme; do
+        [[ $scheme == "$expected" ]] || return 1
+    done <<<"$schemes"
+}
+
 all_commands_exist() {
     local tool
     for tool; do command -v "$tool" >/dev/null || return 1; done
@@ -104,12 +122,15 @@ version 'Roundcube' 1.6.20 "$roundcube_version"
 check 'Postfix virtual_transport por LMTP no socket esperado' postfix_value virtual_transport lmtp:unix:private/dovecot-lmtp
 check 'Postfix message_size_limit de 157286400 bytes' postfix_value message_size_limit 157286400
 check 'Postfix mailbox_size_limit de 157286400 bytes' postfix_value mailbox_size_limit 157286400
-check 'Dovecot esquema padrão BLF-CRYPT' dovecot_value default_password_scheme BLF-CRYPT
+passdb_count=$(dovecot_sql_passdb_schemes 2>/dev/null | awk 'END { print NR }' || true)
+[[ $passdb_count =~ ^[0-9]+$ ]] && printf '           Dovecot passdb SQL encontrados %s\n' "$passdb_count"
+check 'Dovecot passdb sql com esquema padrão BLF-CRYPT no próprio bloco ou herdado' sql_passdbs_use BLF-CRYPT
 check 'Dovecot cache de autenticação desabilitado' dovecot_value auth_cache_size 0
 check 'Dovecot usa Maildir' dovecot_value mail_driver maildir
 check 'Dovecot UID vmail' dovecot_value mail_uid vmail
 check 'Dovecot GID vmail' dovecot_value mail_gid vmail
 check 'Dovecot caminho base esperado' dovecot_value mail_home '/var/vmail/%{user | domain}/%{user | username}'
+# shellcheck disable=SC2088 # literal compared with the doveconf value, not a path to expand
 check 'Dovecot Maildir relativo à conta' dovecot_value mail_path '~/Maildir'
 check 'Dovecot quota de armazenamento ilimitada' dovecot_value quota_storage_size unlimited
 
@@ -129,21 +150,26 @@ FROM information_schema.TABLES
 WHERE TABLE_SCHEMA = 'mailserver' AND ENGINE = 'InnoDB'
   AND TABLE_NAME IN ('virtual_domains', 'virtual_users', 'virtual_aliases');
 
-SELECT 'IDs inteiros com sinal e autoincremento', IF(COUNT(*) = 3, 1, 0)
+SELECT 'IDs sem sinal com autoincremento (domínios INT, contas e aliases BIGINT)', IF(COUNT(*) = 3, 1, 0)
 FROM information_schema.COLUMNS
 WHERE TABLE_SCHEMA = 'mailserver' AND COLUMN_NAME = 'id' AND IS_NULLABLE = 'NO'
-  AND DATA_TYPE = 'int' AND COLUMN_TYPE NOT LIKE '%unsigned%' AND EXTRA = 'auto_increment'
-  AND TABLE_NAME IN ('virtual_domains', 'virtual_users', 'virtual_aliases');
+  AND COLUMN_TYPE LIKE '%unsigned%' AND EXTRA LIKE '%auto_increment%' AND (
+  (TABLE_NAME = 'virtual_domains' AND DATA_TYPE = 'int') OR
+  (TABLE_NAME IN ('virtual_users', 'virtual_aliases') AND DATA_TYPE = 'bigint'));
 
-SELECT 'colunas legadas e tipos', IF(COUNT(*) = 8, 1, 0)
+SELECT 'domain_id INT UNSIGNED em contas e aliases', IF(COUNT(*) = 2, 1, 0)
 FROM information_schema.COLUMNS
-WHERE TABLE_SCHEMA = 'mailserver' AND IS_NULLABLE = 'NO' AND (
-  (TABLE_NAME = 'virtual_domains' AND COLUMN_NAME = 'name' AND DATA_TYPE = 'varchar' AND CHARACTER_MAXIMUM_LENGTH = 253) OR
-  (TABLE_NAME IN ('virtual_users', 'virtual_aliases') AND COLUMN_NAME = 'domain_id' AND DATA_TYPE = 'int' AND COLUMN_TYPE NOT LIKE '%unsigned%') OR
-  (TABLE_NAME = 'virtual_users' AND COLUMN_NAME = 'email' AND DATA_TYPE = 'varchar' AND CHARACTER_MAXIMUM_LENGTH = 254) OR
+WHERE TABLE_SCHEMA = 'mailserver' AND TABLE_NAME IN ('virtual_users', 'virtual_aliases')
+  AND COLUMN_NAME = 'domain_id' AND DATA_TYPE = 'int' AND COLUMN_TYPE LIKE '%unsigned%';
+
+SELECT 'colunas legadas e tamanhos (255, 320, 255, TINYINT(1), 320, 320)', IF(COUNT(*) = 6, 1, 0)
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = 'mailserver' AND (
+  (TABLE_NAME = 'virtual_domains' AND COLUMN_NAME = 'name' AND DATA_TYPE = 'varchar' AND CHARACTER_MAXIMUM_LENGTH = 255) OR
+  (TABLE_NAME = 'virtual_users' AND COLUMN_NAME = 'email' AND DATA_TYPE = 'varchar' AND CHARACTER_MAXIMUM_LENGTH = 320) OR
   (TABLE_NAME = 'virtual_users' AND COLUMN_NAME = 'password' AND DATA_TYPE = 'varchar' AND CHARACTER_MAXIMUM_LENGTH = 255) OR
-  (TABLE_NAME = 'virtual_users' AND COLUMN_NAME = 'active' AND COLUMN_TYPE = 'tinyint(1)' AND COLUMN_DEFAULT = '1') OR
-  (TABLE_NAME = 'virtual_aliases' AND COLUMN_NAME IN ('source', 'destination') AND DATA_TYPE = 'varchar' AND CHARACTER_MAXIMUM_LENGTH = 254)
+  (TABLE_NAME = 'virtual_users' AND COLUMN_NAME = 'active' AND COLUMN_TYPE = 'tinyint(1)') OR
+  (TABLE_NAME = 'virtual_aliases' AND COLUMN_NAME IN ('source', 'destination') AND DATA_TYPE = 'varchar' AND CHARACTER_MAXIMUM_LENGTH = 320)
 );
 
 SELECT 'chaves primárias e unicidade de domínio e conta', IF(COUNT(*) = 5, 1, 0)
@@ -159,7 +185,18 @@ WHERE (IS_PRIMARY AND FIELD = 'id')
    OR (TABLE_NAME = 'virtual_domains' AND FIELD = 'name')
    OR (TABLE_NAME = 'virtual_users' AND FIELD = 'email');
 
-SELECT 'índice na origem do alias', IF(COUNT(*) >= 1, 1, 0)
+SELECT 'unicidade composta (source, destination) dos aliases', IF(COUNT(*) >= 1, 1, 0)
+FROM (
+  SELECT INDEX_NAME
+  FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA = 'mailserver' AND TABLE_NAME = 'virtual_aliases' AND NON_UNIQUE = 0
+  GROUP BY INDEX_NAME
+  HAVING COUNT(*) = 2 AND COUNT(SUB_PART) = 0
+     AND SUM(SEQ_IN_INDEX = 1 AND COLUMN_NAME = 'source') = 1
+     AND SUM(SEQ_IN_INDEX = 2 AND COLUMN_NAME = 'destination') = 1
+) AS composite;
+
+SELECT 'índice com a origem do alias na primeira coluna', IF(COUNT(*) >= 1, 1, 0)
 FROM information_schema.STATISTICS
 WHERE TABLE_SCHEMA = 'mailserver' AND TABLE_NAME = 'virtual_aliases' AND COLUMN_NAME = 'source'
   AND SEQ_IN_INDEX = 1 AND SUB_PART IS NULL;
@@ -169,10 +206,33 @@ FROM information_schema.KEY_COLUMN_USAGE
 WHERE TABLE_SCHEMA = 'mailserver' AND TABLE_NAME IN ('virtual_users', 'virtual_aliases')
   AND COLUMN_NAME = 'domain_id' AND REFERENCED_TABLE_SCHEMA = 'mailserver'
   AND REFERENCED_TABLE_NAME = 'virtual_domains' AND REFERENCED_COLUMN_NAME = 'id';
+
+SELECT 'info:colunas usadas pelo agente que aceitam NULL', COUNT(*)
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = 'mailserver' AND IS_NULLABLE = 'YES' AND (
+  (TABLE_NAME = 'virtual_domains' AND COLUMN_NAME = 'name') OR
+  (TABLE_NAME = 'virtual_users' AND COLUMN_NAME IN ('domain_id', 'email', 'active')) OR
+  (TABLE_NAME = 'virtual_aliases' AND COLUMN_NAME IN ('domain_id', 'source', 'destination')));
+
+SELECT 'info:origens de alias com vários destinos', COUNT(*)
+FROM (SELECT source FROM mailserver.virtual_aliases GROUP BY source HAVING COUNT(*) > 1) AS fanout;
+
+SELECT 'info:IDs de conta ou alias acima de 2^53', COUNT(*)
+FROM (SELECT id FROM mailserver.virtual_users WHERE id > 9007199254740991
+      UNION ALL SELECT id FROM mailserver.virtual_aliases WHERE id > 9007199254740991) AS wide;
+
+SELECT 'info:IDs de domínio acima de 2^31 - 1', COUNT(*)
+FROM mailserver.virtual_domains WHERE id > 2147483647;
 SQL
 ); then
     while IFS=$'\t' read -r label result; do
-        check "MariaDB $label" test "$result" = 1
+        if [[ $label == info:* ]]; then
+            if [[ $result =~ ^[0-9]+$ ]]; then
+                printf '           MariaDB %s: %s\n' "${label#info:}" "$result"
+            fi
+        else
+            check "MariaDB $label" test "$result" = 1
+        fi
     done <<<"$metadata"
 else
     printf '%s\n' 'REVISAR    MariaDB sem acesso local aos metadados do legado'

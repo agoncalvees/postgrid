@@ -79,16 +79,38 @@ test('painel cria uma caixa que autentica no IMAP e Roundcube e recebe por um al
   expect(list(mailbox, password)).toBe(true)
 
   const first = await page.request.get(`/api/mailboxes?${new URLSearchParams({ server, domain, mailboxId: '1' })}`)
-  const other = await page.request.get(`/api/mailboxes?${new URLSearchParams({ server: second, domain: 'oficinas.aroeira.test', mailboxId: '1' })}`)
+  const other = await page.request.get(`/api/mailboxes?${new URLSearchParams({ server: second, domain: 'oficinas.aroeira.test', mailboxId: '9007199254740993' })}`)
   expect((await first.json()).email).toBe(sender)
-  expect((await other.json()).email).toBe('contato@oficinas.aroeira.test')
+  expect(await other.json()).toEqual({ id: '9007199254740993', email: 'contato@oficinas.aroeira.test', active: true })
+
+  // Legacy identifiers beyond INT and 2^53 and multi-destination aliases stay exact.
+  type AliasRow = { id: string; source: string; destination: string }
+  const wideAliases = await page.request.get(`/api/aliases?${new URLSearchParams({ server: second, domain: 'oficinas.aroeira.test' })}`)
+  expect(((await wideAliases.json()).items as AliasRow[]).map(item => item.id))
+    .toEqual(['18446744073709550001', '18446744073709550003', '18446744073709550005'])
+  const wideDomain = await page.request.get(`/api/mailboxes?${new URLSearchParams({ server: second, domain: 'operacao.jatoba.test' })}`)
+  expect((await wideDomain.json()).items).toEqual([{ id: '9007199254740997', email: 'suporte@operacao.jatoba.test', active: true }])
+  const groupPage = await page.request.get(`/api/aliases?${new URLSearchParams({ server, domain, search: 'equipe@' })}`)
+  const group = ((await groupPage.json()).items as AliasRow[]).filter(item => item.source === `equipe@${domain}`)
+  expect(group.map(item => item.destination).sort()).toEqual([`contato@${domain}`, `financeiro@${domain}`])
+  const groupEdit = await page.request.post('/api/aliases', { headers: { origin }, data: {
+    server, domain, operation: randomUUID(), action: 'alias.update', aliasId: group[0].id, source: 'equipe', destination: 'contato',
+    previousSource: group[0].source, previousDestination: group[0].destination,
+  } })
+  expect(await groupEdit.json()).toMatchObject({ status: 'rejected', code: 'alias_multiple_destinations' })
+  const throughGroup = await page.request.post('/api/aliases', { headers: { origin }, data: {
+    server, domain, operation: randomUUID(), action: 'alias.create', source: `via-${local}`, destination: 'equipe',
+  } })
+  expect(await throughGroup.json()).toMatchObject({ status: 'rejected', code: 'alias_multiple_destinations' })
+
   const alias = await page.request.post('/api/aliases', { headers: { origin }, data: {
     server, domain, operation: randomUUID(), action: 'alias.create', source: address.split('@')[0], destination: local,
   } })
   const aliasReceipt = await alias.json()
   expect(aliasReceipt.status).toBe('applied')
+  expect(aliasReceipt.resourceId).toMatch(/^[1-9][0-9]*$/)
   const aliasPage = await page.request.get(`/api/aliases?${new URLSearchParams({ server, domain, search: address })}`)
-  const aliasId = ((await aliasPage.json()).items as { id: number; source: string; destination: string }[])
+  const aliasId = ((await aliasPage.json()).items as AliasRow[])
     .find(item => item.source === address)?.id
   expect(aliasId).toBeTruthy()
   const update = await page.request.post('/api/aliases', { headers: { origin }, data: {

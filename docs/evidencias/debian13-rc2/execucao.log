@@ -1,0 +1,208 @@
+
+== Limpeza de ensaio anterior (somente na distro descartável)
+estado anterior removido
+
+== Ambiente
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+VERSION_ID="13"
+Linux 6.18.40.1-microsoft-standard-WSL2 x86_64
+systemd 257 (257.13-1~deb13u1)
+systemd: degraded
+mariadb from 11.8.9-MariaDB, client 15.2 for debian-linux-gnu (x86_64) using  EditLine wrapper
+APROVADO   systemd é o PID 1
+
+== shellcheck
+APROVADO   shellcheck instalar.sh
+APROVADO   shellcheck rollback.sh
+APROVADO   shellcheck validar.sh
+APROVADO   shellcheck mariadb/provisionar-leitor.sh
+APROVADO   shellcheck pki/gerar-certificados.sh
+APROVADO   shellcheck preflight/preflight-agent.sh
+
+== MariaDB fictício com o schema real (dados do servidor B do laboratório)
+APROVADO   MariaDB ativo pelo socket /run/mysqld/mysqld.sock
+APROVADO   schema real carregado
+
+== Etapa 0: integridade do pacote
+APROVADO   SHA256SUMS confere
+
+== Etapa 1: preflight
+  OK         Linux AMD64
+  OK         Debian 13 trixie
+  OK         systemd inicializado no host
+  OK         pacotes base do instalador (bash, coreutils, mawk, passwd, libc-bin e systemd)
+  OK         ferramentas de diagnóstico (openssl, timeout e ss)
+  OK         conta dedicada já existente ou disponível para criação
+             CPUs lógicas disponíveis 4
+             Memória disponível 5476648 KiB
+             Espaço livre em /usr/local 1001379076 KiB
+  REVISAR    ponto de montagem Maildir disponível
+  OK         porta TCP 8443 livre para a primeira instalação
+  REVISAR    Postfix esperado (3.10.13)
+  REVISAR    Dovecot esperado (2.4.1)
+  REVISAR    Roundcube esperado (1.6.20)
+  REVISAR    Postfix virtual_transport por LMTP no socket esperado
+  REVISAR    Postfix message_size_limit de 157286400 bytes
+  REVISAR    Postfix mailbox_size_limit de 157286400 bytes
+             Dovecot passdb SQL encontrados 0
+  REVISAR    Dovecot passdb sql com esquema padrão BLF-CRYPT no próprio bloco ou herdado
+  REVISAR    Dovecot cache de autenticação desabilitado
+  REVISAR    Dovecot usa Maildir
+  REVISAR    Dovecot UID vmail
+  REVISAR    Dovecot GID vmail
+  REVISAR    Dovecot caminho base esperado
+  REVISAR    Dovecot Maildir relativo à conta
+  REVISAR    Dovecot quota de armazenamento ilimitada
+  REVISAR    MariaDB servidor esperado (11.8.6)
+  OK         MariaDB tabelas InnoDB
+  OK         MariaDB IDs sem sinal com autoincremento (domínios INT, contas e aliases BIGINT)
+  OK         MariaDB domain_id INT UNSIGNED em contas e aliases
+  OK         MariaDB colunas legadas e tamanhos (255, 320, 255, TINYINT(1), 320, 320)
+  OK         MariaDB chaves primárias e unicidade de domínio e conta
+  OK         MariaDB unicidade composta (source, destination) dos aliases
+  OK         MariaDB índice com a origem do alias na primeira coluna
+  OK         MariaDB chaves estrangeiras para domínio
+             MariaDB colunas usadas pelo agente que aceitam NULL: 0
+             MariaDB origens de alias com vários destinos: 1
+             MariaDB IDs de conta ou alias acima de 2^53: 6
+             MariaDB IDs de domínio acima de 2^31 - 1: 1
+  Revisão presencial: confirme escopos, consultas Postfix/Dovecot, cache, firewall, DNS, certificado e acesso do painel.
+APROVADO   preflight sem REVISAR nas verificações estruturais MariaDB
+APROVADO   preflight: 8 verificações estruturais MariaDB OK
+APROVADO   preflight aprova Debian 13 AMD64
+
+== Etapas 2 e 3: PKI do operador e instalação
+APROVADO   PKI gerada pelo script do pacote
+APROVADO   instalação com o SHA-256 do manifesto
+APROVADO   serviço não foi iniciado pelo instalador
+APROVADO   usuário dedicado sem shell e sem home
+APROVADO   usuário dedicado só no próprio grupo
+APROVADO   instalador recusa SHA-256 divergente
+
+== Etapa 4: credencial MariaDB restrita
+APROVADO   provisionamento pelo socket
+  User	Host	max_user_connections
+  postgrid_reader	localhost	8
+  TABLE_NAME	COLUMN_NAME	PRIVILEGE_TYPE
+  virtual_aliases	destination	SELECT
+  virtual_aliases	domain_id	SELECT
+  virtual_aliases	id	SELECT
+  virtual_aliases	source	SELECT
+  virtual_domains	id	SELECT
+  virtual_domains	name	SELECT
+  virtual_users	active	SELECT
+  virtual_users	domain_id	SELECT
+  virtual_users	email	SELECT
+  virtual_users	id	SELECT
+  privilegios_de_tabela_ou_globais
+  0
+APROVADO   dez privilégios SELECT por coluna
+APROVADO   nenhum privilégio de tabela ou global
+APROVADO   saída da verificação sem hash de senha
+APROVADO   DSN 0600 root:root
+APROVADO   leitor consulta as colunas permitidas
+APROVADO   leitor não lê password
+APROVADO   MariaDB recusa: INSERT
+APROVADO   MariaDB recusa: UPDATE
+APROVADO   MariaDB recusa: DELETE
+
+== Etapa 5: certificados e configuração
+  OK         binário instalado é a build somente leitura
+  OK         unidade instalada idêntica à do pacote
+  OK         nenhum drop-in altera a unidade
+  OK         systemd-analyze verify sem erros
+  OK         agent.env protegido (root:root 0600)
+  OK         AGENT_LISTEN=127.0.0.1:8443
+  OK         sem configuração de escrita ou de coleta de armazenamento
+  OK         MAIL_DOMAIN_SCOPES preenchido com pares id:nome
+  OK         AGENT_CLIENT_PIN preenchido (SHA-256 hexadecimal)
+  OK         segredo mail-read.dsn protegido (root:root 0600)
+  OK         segredo panel-ca.pem protegido (root:root 0600)
+  OK         segredo agent.pem protegido (root:root 0600)
+  OK         segredo agent-key.pem protegido (root:root 0600)
+  OK         DSN usa a conta postgrid_reader pelo socket local
+  OK         certificado do agente emitido pela CA instalada
+  OK         nenhuma chave da CA no host
+  OK         unidade com IPAddressDeny=any
+  OK         unidade executa como postgrid-agent
+  OK         unidade com NoNewPrivileges
+  Validação local concluída sem pendências.
+APROVADO   validar.sh antes do início sem pendências
+
+== Etapa 8: validação systemd
+APROVADO   systemd-analyze verify
+  → Overall exposure level for postgrid-agent.service: 1.2 OK 🙂
+
+== Etapas 9 e 10: início e health
+APROVADO   serviço ativo
+  OK         binário instalado é a build somente leitura
+  OK         unidade instalada idêntica à do pacote
+  OK         nenhum drop-in altera a unidade
+  OK         systemd-analyze verify sem erros
+  OK         agent.env protegido (root:root 0600)
+  OK         AGENT_LISTEN=127.0.0.1:8443
+  OK         sem configuração de escrita ou de coleta de armazenamento
+  OK         MAIL_DOMAIN_SCOPES preenchido com pares id:nome
+  OK         AGENT_CLIENT_PIN preenchido (SHA-256 hexadecimal)
+  OK         segredo mail-read.dsn protegido (root:root 0600)
+  OK         segredo panel-ca.pem protegido (root:root 0600)
+  OK         segredo agent.pem protegido (root:root 0600)
+  OK         segredo agent-key.pem protegido (root:root 0600)
+  OK         DSN usa a conta postgrid_reader pelo socket local
+  OK         certificado do agente emitido pela CA instalada
+  OK         nenhuma chave da CA no host
+  OK         unidade com IPAddressDeny=any
+  OK         unidade executa como postgrid-agent
+  OK         unidade com NoNewPrivileges
+  OK         serviço ativo
+  OK         agente escuta somente em 127.0.0.1:8443
+  OK         log de início informa escrita e coleta desligadas
+  Validação local concluída sem pendências.
+APROVADO   validar.sh --running sem pendências
+APROVADO   processo executa como postgrid-agent
+APROVADO   sem capacidades efetivas
+  LISTEN 0      128    127.0.0.1:8443 0.0.0.0:* users:(("postgrid-agent",pid=714,fd=3))
+APROVADO   único listener 127.0.0.1:8443
+APROVADO   health mTLS writes:false
+APROVADO   inventário com ID acima de 2^53
+APROVADO   sem certificado de cliente: recusado
+APROVADO   certificado de outra CA: recusado
+APROVADO   TLS 1.2: recusado
+APROVADO   escrita recusada pelo agente (HTTP 403)
+APROVADO   coleta de armazenamento desativada (HTTP 503)
+APROVADO   porta 8443 inacessível por endereço não loopback
+
+== Bloqueio do Maildir
+APROVADO   Maildir inacessível no namespace do agente (mesmo para root)
+APROVADO   usuário do agente também não atravessa /var/vmail
+APROVADO   drop-in de coleta: binário recusa iniciar
+  2026/11/30 12:26:59 read-only release refuses write, storage or non-loopback configuration
+  postgrid-agent.service: Main process exited, code=exited, status=1/FAILURE
+  postgrid-agent.service: Failed with result 'exit-code'.
+APROVADO   drop-in de escrita: binário recusa iniciar
+
+== Reinicialização
+APROVADO   ativo após remover o drop-in
+APROVADO   restart
+APROVADO   Restart=on-failure recupera após falha
+
+== Rollback
+APROVADO   rollback remove o agente
+APROVADO   porta 8443 fechada após rollback
+APROVADO   segredos preservados após rollback
+APROVADO   reinstalação
+APROVADO   segunda instalação guarda o pacote anterior
+APROVADO   rollback --previous restaura e mantém parado
+APROVADO   agente ativo após o ciclo de rollback
+
+== Túnel SSH com sshd real
+APROVADO   sshd permite encaminhamento local à conta
+APROVADO   health pelo túnel SSH
+channel 1: open failed: administratively prohibited: open failed
+APROVADO   permitopen recusa outro destino (MariaDB 3306)
+APROVADO   conta de túnel sem shell
+Error: remote port forwarding failed for listen port 29999
+APROVADO   conta de túnel sem encaminhamento reverso (porta remota não aberta)
+
+== Resultado
+Todos os gates aprovados. Evidências em /root/evidencias-debian13

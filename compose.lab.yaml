@@ -103,7 +103,7 @@ services:
       dockerfile: infrastructure/agent.Dockerfile
     environment:
       MAIL_DSN_FILE: /run/secrets/mail2_dsn
-      MAIL_DOMAIN_SCOPES: "1:oficinas.aroeira.test,2:operacao.jatoba.test"
+      MAIL_DOMAIN_SCOPES: "1:oficinas.aroeira.test,4000000002:operacao.jatoba.test"
       AGENT_TLS_CA: /run/secrets/ca
       AGENT_TLS_CERT: /run/secrets/agent2_certificate
       AGENT_TLS_KEY: /run/secrets/agent2_key

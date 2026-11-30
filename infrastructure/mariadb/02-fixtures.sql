@@ -17,3 +17,9 @@ SELECT 1, CONCAT('equipe', LPAD(seq, 2, '0'), '@aroeira.test'), '!', 1 FROM seq_
 
 INSERT INTO virtual_aliases (domain_id, source, destination) VALUES
   (1, 'oi@aroeira.test', 'contato@aroeira.test');
+
+-- One source with several destinations, as allowed by UNIQUE(source, destination).
+-- Postfix expands every row; Postgrid lists them and refuses to edit one row.
+INSERT INTO virtual_aliases (domain_id, source, destination) VALUES
+  (1, 'equipe@aroeira.test', 'contato@aroeira.test'),
+  (1, 'equipe@aroeira.test', 'financeiro@aroeira.test');

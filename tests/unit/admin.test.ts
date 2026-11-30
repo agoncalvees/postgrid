@@ -34,3 +34,15 @@ describe('administração', () => {
     expect(inviteActivation.safeParse({ token: 'unavailable', email: 'gestor@example.test' }).success).toBe(false)
   })
 })
+
+describe('mensagens de erro administrativas', () => {
+  it('traduz os códigos públicos da API para o diagnóstico correto', async () => {
+    const { adminErrorMessage, adminMessages } = await import('../../apps/web/src/i18n/admin-messages')
+    expect(adminErrorMessage('agent_unavailable')).toBe(adminMessages.errors.agentUnavailable)
+    expect(adminErrorMessage('forbidden')).toBe(adminMessages.errors.denied)
+    expect(adminErrorMessage('scope_missing')).toBe(adminMessages.errors.missing)
+    expect(adminErrorMessage('conflict')).toBe(adminMessages.errors.conflict)
+    expect(adminErrorMessage('inexistente')).toBe(adminMessages.errors.failed)
+    expect(adminErrorMessage(undefined)).toBe(adminMessages.errors.failed)
+  })
+})

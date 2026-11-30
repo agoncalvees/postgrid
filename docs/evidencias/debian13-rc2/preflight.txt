@@ -1,0 +1,40 @@
+OK         Linux AMD64
+OK         Debian 13 trixie
+OK         systemd inicializado no host
+OK         pacotes base do instalador (bash, coreutils, mawk, passwd, libc-bin e systemd)
+OK         ferramentas de diagnóstico (openssl, timeout e ss)
+OK         conta dedicada já existente ou disponível para criação
+           CPUs lógicas disponíveis 4
+           Memória disponível 5476648 KiB
+           Espaço livre em /usr/local 1001379076 KiB
+REVISAR    ponto de montagem Maildir disponível
+OK         porta TCP 8443 livre para a primeira instalação
+REVISAR    Postfix esperado (3.10.13)
+REVISAR    Dovecot esperado (2.4.1)
+REVISAR    Roundcube esperado (1.6.20)
+REVISAR    Postfix virtual_transport por LMTP no socket esperado
+REVISAR    Postfix message_size_limit de 157286400 bytes
+REVISAR    Postfix mailbox_size_limit de 157286400 bytes
+           Dovecot passdb SQL encontrados 0
+REVISAR    Dovecot passdb sql com esquema padrão BLF-CRYPT no próprio bloco ou herdado
+REVISAR    Dovecot cache de autenticação desabilitado
+REVISAR    Dovecot usa Maildir
+REVISAR    Dovecot UID vmail
+REVISAR    Dovecot GID vmail
+REVISAR    Dovecot caminho base esperado
+REVISAR    Dovecot Maildir relativo à conta
+REVISAR    Dovecot quota de armazenamento ilimitada
+REVISAR    MariaDB servidor esperado (11.8.6)
+OK         MariaDB tabelas InnoDB
+OK         MariaDB IDs sem sinal com autoincremento (domínios INT, contas e aliases BIGINT)
+OK         MariaDB domain_id INT UNSIGNED em contas e aliases
+OK         MariaDB colunas legadas e tamanhos (255, 320, 255, TINYINT(1), 320, 320)
+OK         MariaDB chaves primárias e unicidade de domínio e conta
+OK         MariaDB unicidade composta (source, destination) dos aliases
+OK         MariaDB índice com a origem do alias na primeira coluna
+OK         MariaDB chaves estrangeiras para domínio
+           MariaDB colunas usadas pelo agente que aceitam NULL: 0
+           MariaDB origens de alias com vários destinos: 1
+           MariaDB IDs de conta ou alias acima de 2^53: 6
+           MariaDB IDs de domínio acima de 2^31 - 1: 1
+Revisão presencial: confirme escopos, consultas Postfix/Dovecot, cache, firewall, DNS, certificado e acesso do painel.

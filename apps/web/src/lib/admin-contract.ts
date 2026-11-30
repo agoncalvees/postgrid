@@ -1,4 +1,4 @@
-import { domainName, resourceId } from '@postgrid/contracts'
+import { domainName, legacyDomainId } from '@postgrid/contracts'
 import { z } from 'zod'
 
 const identifier = z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/)
@@ -8,7 +8,7 @@ const companyFields = { name, slug }
 const managerFields = { name, email: z.string().trim().toLowerCase().pipe(z.email().max(254)), companyId: identifier.optional() }
 const password = z.string().min(14).max(128).refine(value => !value.includes('\0'))
 const managerLink = { userId: identifier, companyId: identifier }
-const domainIdentity = { serverId: z.uuid(), legacyId: resourceId }
+const domainIdentity = { serverId: z.uuid(), legacyId: legacyDomainId }
 
 export const adminCommand = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('company.create'), ...companyFields }),
@@ -30,7 +30,7 @@ export const adminCommand = z.discriminatedUnion('action', [
 ])
 
 export const inviteActivation = z.strictObject({ token: z.string().regex(/^[a-zA-Z0-9_-]{43}$/), password })
-export const agentDomains = z.object({ items: z.array(z.object({ id: resourceId, name: domainName })) })
+export const agentDomains = z.object({ items: z.array(z.object({ id: legacyDomainId, name: domainName })) })
 export const agentHealth = z.object({ status: z.literal('ok'), writes: z.boolean() })
 
 export type AdminCommand = z.output<typeof adminCommand>

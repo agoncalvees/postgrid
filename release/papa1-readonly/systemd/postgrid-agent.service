@@ -1,0 +1,71 @@
+[Unit]
+Description=Agente de inventário Postgrid (somente leitura)
+Documentation=file:/usr/local/share/postgrid-agent/README.md
+After=network.target mariadb.service
+
+[Service]
+Type=exec
+User=postgrid-agent
+Group=postgrid-agent
+ExecStart=/usr/local/libexec/postgrid-agent
+EnvironmentFile=/etc/postgrid-agent/agent.env
+LoadCredential=mail_read_dsn:/etc/postgrid-agent/secrets/mail-read.dsn
+LoadCredential=agent_ca:/etc/postgrid-agent/secrets/panel-ca.pem
+LoadCredential=agent_certificate:/etc/postgrid-agent/secrets/agent.pem
+LoadCredential=agent_key:/etc/postgrid-agent/secrets/agent-key.pem
+Environment=MAIL_DSN_FILE=%d/mail_read_dsn
+Environment=AGENT_TLS_CA=%d/agent_ca
+Environment=AGENT_TLS_CERT=%d/agent_certificate
+Environment=AGENT_TLS_KEY=%d/agent_key
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=10s
+UMask=0077
+LimitCORE=0
+LimitNOFILE=1024
+TasksMax=64
+MemoryMax=256M
+
+# Identity and privileges.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+
+# File system: everything read-only, no home, no Maildir.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+InaccessiblePaths=-/var/vmail
+ProtectProc=invisible
+ProcSubset=pid
+
+# Kernel and process surface.
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @swap @reboot @module @obsolete @debug @cpu-emulation @raw-io
+SystemCallErrorNumber=EPERM
+
+# Network: loopback only, bind only TCP 8443. MariaDB is reached by its local socket
+# and remote access arrives through sshd on the same host.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+SocketBindDeny=any
+SocketBindAllow=tcp:8443
+
+[Install]
+WantedBy=multi-user.target

@@ -25,7 +25,7 @@ const count = new Intl.NumberFormat('pt-BR')
 
 export function Aliases({ domains, writable, initial, showServer }: { domains: Choice[]; writable: boolean; initial?: string; showServer: boolean }) {
   const [scope, setScope] = useState(initial && domains.some(item => key(item) === initial) ? initial : domains[0] ? key(domains[0]) : '')
-  const [trail, setTrail] = useState<number[]>([])
+  const [trail, setTrail] = useState<string[]>([])
   const [draft, setDraft] = useState('')
   const [search, setSearch] = useState('')
   const [invalidSearch, setInvalidSearch] = useState(false)
@@ -83,6 +83,11 @@ export function Aliases({ domains, writable, initial, showServer }: { domains: C
   if (!scope) return <Empty>{labels.noDomains}</Empty>
   const data = listing.data
   const columns = writable ? 3 : 2
+  // A legacy source may map to several destinations (one row each). The agent
+  // refuses to edit such rows; the panel shows them and offers removal only.
+  const sources = new Map<string, number>()
+  for (const item of data?.items ?? []) sources.set(item.source, (sources.get(item.source) ?? 0) + 1)
+  const grouped = (item: Item) => (sources.get(item.source) ?? 0) > 1
   return <>{!writable && <ReadOnlyNotice />}<section className="surface" aria-label={text.title}>
     <form className="toolbar mailbox-toolbar" onSubmit={find}>
       <label className="select-label" htmlFor="alias-scope">{labels.domain}</label>
@@ -119,9 +124,11 @@ export function Aliases({ domains, writable, initial, showServer }: { domains: C
     {data && <>
       <Table aria-label={text.title}><thead><tr><TableHead>{text.source}</TableHead><TableHead>{text.destination}</TableHead>
         {writable && <TableHead>{text.actions}</TableHead>}</tr></thead>
-        <tbody>{data.items.map(item => <tr key={item.id}><TableCell>{item.source}</TableCell><TableCell>{item.destination}</TableCell>
+        <tbody>{data.items.map(item => <tr key={item.id}><TableCell>{item.source}
+          {grouped(item) && <small className="block" title={text.multipleDestinationsHint}>{text.multipleDestinations}</small>}</TableCell>
+          <TableCell>{item.destination}</TableCell>
           {writable && <TableCell><div className="mail-actions">
-            <Button variant="ghost" disabled={busy} aria-label={text.editTitle(item.source)} onClick={() => open({ action: 'alias.update', item })}>{text.edit}</Button>
+            {!grouped(item) && <Button variant="ghost" disabled={busy} aria-label={text.editTitle(item.source)} onClick={() => open({ action: 'alias.update', item })}>{text.edit}</Button>}
             <Button variant="ghost" disabled={busy} aria-label={text.removeTitle(item.source)} onClick={() => open({ action: 'alias.remove', item })}>{text.remove}</Button>
           </div></TableCell>}</tr>)}
           {!data.items.length && <tr><TableCell colSpan={columns}><Empty>{search ? feedback.emptyFilter : text.empty}</Empty></TableCell></tr>}

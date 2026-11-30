@@ -10,7 +10,7 @@ import { Empty, Failure, Loading } from './ui/state'
 import { Table, TableCell, TableHead } from './ui/table'
 
 type Domain = { serverId: string; companyId: string; name: string; server: string; company: string }
-type Reading = { id: number; email: string; diskBytes: number; logicalBytes: number; available: boolean }
+type Reading = { id: string; email: string; diskBytes: number; logicalBytes: number; available: boolean }
 type Snapshot = { sampledAt: string; complete: boolean; items: Reading[] }
 const scopeKey = (domain: Domain) => domain.serverId + '/' + domain.name
 const format = new Intl.NumberFormat('pt-BR', { style: 'unit', unit: 'byte', notation: 'compact' })

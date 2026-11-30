@@ -28,7 +28,7 @@ func parseScope(r *http.Request, extra ...string) (domainScope, bool) {
 			return domainScope{}, false
 		}
 	}
-	id, err := positiveID(params.Get("domainId"))
+	id, err := domainID(params.Get("domainId"))
 	name := params.Get("domainName")
 	return domainScope{ID: id, Name: name}, err == nil && validDomain(name)
 }
@@ -53,7 +53,7 @@ func healthHandler(reader, writer *sql.DB) http.HandlerFunc {
 }
 
 type agentDomain struct {
-	ID   int32  `json:"id"`
+	ID   uint32 `json:"id"`
 	Name string `json:"name"`
 }
 
@@ -105,7 +105,7 @@ func mailboxDetailHandler(db *sql.DB, scopes map[domainScope]struct{}) http.Hand
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		scope, ok := parseScope(r, "mailboxId")
-		id, err := positiveID(r.URL.Query().Get("mailboxId"))
+		id, err := rowID(r.URL.Query().Get("mailboxId"))
 		if !ok || err != nil {
 			http.Error(w, "invalid query", http.StatusBadRequest)
 			return
@@ -118,9 +118,9 @@ func mailboxDetailHandler(db *sql.DB, scopes map[domainScope]struct{}) http.Hand
 		defer cancel()
 		var item mailbox
 		err = db.QueryRowContext(ctx, `
-			SELECT u.id, u.email, (u.active = 1)
+			SELECT u.id, u.email, IFNULL(u.active = 1, FALSE)
 			FROM virtual_users u JOIN virtual_domains d ON u.domain_id = d.id
-			WHERE d.id = ? AND BINARY d.name = ? AND u.id = ?
+			WHERE d.id = ? AND BINARY d.name = ? AND u.id = ? AND u.email IS NOT NULL
 		`, scope.ID, scope.Name, id).Scan(&item.ID, &item.Email, &item.Active)
 		if errors.Is(err, sql.ErrNoRows) {
 			http.Error(w, "unknown mailbox", http.StatusNotFound)

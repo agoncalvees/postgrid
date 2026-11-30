@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"net/url"
@@ -53,13 +54,24 @@ func openMailDB(file string) (*sql.DB, *mysql.Config, error) {
 }
 
 func run() error {
+	if len(os.Args) == 2 && os.Args[1] == "--version" {
+		fmt.Println(versionLine())
+		return nil
+	}
+	if len(os.Args) > 1 {
+		return errors.New("usage: postgrid-agent [--version]")
+	}
+	policy, err := releasePolicy(os.Getenv)
+	if err != nil {
+		return err
+	}
 	reader, readConfig, err := openMailDB(os.Getenv("MAIL_DSN_FILE"))
 	if err != nil {
 		return err
 	}
 	defer reader.Close()
 	var writer *sql.DB
-	if os.Getenv("MAIL_WRITE_ENABLED") == "1" {
+	if policy.writes {
 		var writeConfig *mysql.Config
 		writer, writeConfig, err = openMailDB(os.Getenv("MAIL_WRITE_DSN_FILE"))
 		if err != nil {
@@ -82,7 +94,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /v1/storage", storageHandler(reader, scopes, os.Getenv("AGENT_MAIL_ROOT"), ctx))
+	mux.HandleFunc("GET /v1/storage", storageHandler(reader, scopes, policy.mailRoot, ctx))
 	mux.HandleFunc("GET /v1/health", healthHandler(reader, writer))
 	mux.HandleFunc("GET /v1/domains", discoveryHandler(reader, scopes))
 	mux.HandleFunc("GET /v1/mailboxes", mailboxHandler(reader, scopes))
@@ -90,11 +102,7 @@ func run() error {
 	mux.HandleFunc("GET /v1/aliases", aliasHandler(reader, scopes))
 	mux.HandleFunc("POST /v1/operations", writeHandler(writer, scopes))
 	mux.HandleFunc("GET /v1/operations", receiptHandler(reader, scopes))
-	addr := os.Getenv("AGENT_LISTEN")
-	if addr == "" {
-		addr = ":8443"
-	}
-	srv := &http.Server{Addr: addr, Handler: mux, TLSConfig: config, ReadHeaderTimeout: 3 * time.Second,
+	srv := &http.Server{Addr: policy.listen, Handler: mux, TLSConfig: config, ReadHeaderTimeout: 3 * time.Second,
 		ReadTimeout: 5 * time.Second, WriteTimeout: 9 * time.Second, IdleTimeout: 15 * time.Second, MaxHeaderBytes: 8192}
 
 	go func() {
@@ -103,7 +111,7 @@ func run() error {
 		defer cancel()
 		_ = srv.Shutdown(deadline)
 	}()
-	log.Print("agent listening with mutual TLS")
+	log.Printf("%s listening on %s with mutual TLS (writes %t, storage %t)", versionLine(), policy.listen, writer != nil, policy.mailRoot != "")
 	if err := srv.ListenAndServeTLS("", ""); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return errors.New("agent listener failed")
 	}
@@ -112,7 +120,7 @@ func run() error {
 
 func allowedScopes(raw string) (map[domainScope]struct{}, error) {
 	scopes := make(map[domainScope]struct{})
-	ids := make(map[int32]bool)
+	ids := make(map[uint32]bool)
 	names := make(map[string]bool)
 	entries := strings.Split(raw, ",")
 	if len(entries) > 512 {
@@ -120,7 +128,7 @@ func allowedScopes(raw string) (map[domainScope]struct{}, error) {
 	}
 	for _, value := range entries {
 		id, name, ok := strings.Cut(value, ":")
-		parsed, err := positiveID(id)
+		parsed, err := domainID(id)
 		if !ok || err != nil || !validDomain(name) || ids[parsed] || names[name] {
 			return nil, errors.New("invalid agent domain allowlist")
 		}

@@ -28,7 +28,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - run: go vet ./... && go test -race ./...
+      - run: go vet ./... && go test -race ./... && go vet -tags readonly ./... && go test -race -tags readonly ./...
         working-directory: agent
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm local:init

@@ -2,6 +2,7 @@ import 'server-only'
 import { readFile } from 'node:fs/promises'
 import { request } from 'node:https'
 import { checkServerIdentity } from 'node:tls'
+import { isIP } from 'node:net'
 import { createHash } from 'node:crypto'
 import { mailboxPage, mailboxQuery } from '@postgrid/contracts'
 import { prepareAgentEndpoint } from './agent-endpoint'
@@ -31,7 +32,7 @@ async function requestAgent(endpoint: AgentEndpoint, path: string, options: {
 } = {}): Promise<unknown> {
   if (!/^\/v1\/[a-z-]+$/.test(path) || !/^[a-f0-9]{64}$/.test(endpoint.certificatePin)) throw new Error('Endpoint inválido')
   const deadline = AbortSignal.timeout(options.timeout ?? 5000)
-  const [{ origin, address, family }, tls] = await Promise.all([prepareAgentEndpoint(endpoint.agentUrl), credentials()])
+  const [{ origin, address, family, port, servername }, tls] = await Promise.all([prepareAgentEndpoint(endpoint.agentUrl), credentials()])
   const url = new URL(path, origin)
   for (const [key, value] of Object.entries(options.query ?? {})) {
     if (value !== undefined) url.searchParams.set(key, String(value))
@@ -41,8 +42,11 @@ async function requestAgent(endpoint: AgentEndpoint, path: string, options: {
   const raw = await new Promise<string>((resolve, reject) => {
     const req = request(url, {
       ...tls, minVersion: 'TLSv1.3', signal: deadline, agent: false,
+      // The connection goes to the vetted address and port (the local tunnel port in
+      // tunnel mode). TLS keeps the origin host name for SNI, SAN and pin checks.
       lookup(_hostname, _options, callback) { callback(null, address, family) },
-      family,
+      family, port,
+      ...(isIP(servername) ? {} : { servername }),
       method: body === undefined ? 'GET' : 'POST',
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
       checkServerIdentity(host, certificate) {

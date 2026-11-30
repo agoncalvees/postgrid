@@ -26,7 +26,7 @@ export function Mailboxes({ domains, initial, writable, showServer }: { domains:
   const [scope, setScope] = useState(initial)
   const [draft, setDraft] = useState('')
   const [search, setSearch] = useState('')
-  const [trail, setTrail] = useState<number[]>([])
+  const [trail, setTrail] = useState<string[]>([])
   const [invalid, setInvalid] = useState(false)
   const [server, domain] = scope.split('/')
   const after = trail.at(-1)

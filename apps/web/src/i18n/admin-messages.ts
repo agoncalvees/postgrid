@@ -57,7 +57,16 @@ export const adminMessages = {
   },
 }
 
+// The admin API answers with the public apiError codes (snake_case). Map them to the
+// admin messages so diagnostics such as an unreachable agent reach the operator.
+const apiCodes: Record<string, keyof typeof adminMessages.errors> = {
+  forbidden: 'denied', invalid_request: 'invalid', session_expired: 'unauthorized', scope_missing: 'missing',
+  conflict: 'conflict', agent_unavailable: 'agentUnavailable', internal_error: 'failed', expired: 'expired',
+}
+
 export function adminErrorMessage(code: unknown) {
   const e = adminMessages.errors
-  return typeof code === 'string' && Object.hasOwn(e, code) ? e[code as keyof typeof e] : e.failed
+  if (typeof code !== 'string') return e.failed
+  if (Object.hasOwn(apiCodes, code)) return e[apiCodes[code]]
+  return Object.hasOwn(e, code) ? e[code as keyof typeof e] : e.failed
 }

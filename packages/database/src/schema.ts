@@ -1,7 +1,12 @@
 import { sql } from 'drizzle-orm'
-import { bigint, boolean, check, foreignKey, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import { bigint, boolean, check, foreignKey, index, integer, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
 const time = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
+// MariaDB virtual_domains.id is INT UNSIGNED (1..4294967295): bigint keeps it exact
+// as a JavaScript number. Mailbox and alias IDs are BIGINT UNSIGNED, beyond bigint and
+// Number.MAX_SAFE_INTEGER, so numeric(20,0) stores them and Drizzle returns strings.
+const legacyDomainId = (name: string) => bigint(name, { mode: 'number' })
+const legacyRowId = (name: string) => numeric(name, { precision: 20, scale: 0 })
 export const user = pgTable('auth_user', {
   id: text().primaryKey(), name: text().notNull(), email: text().notNull().unique(),
   emailVerified: boolean('email_verified').default(false).notNull(), image: text(),
@@ -70,13 +75,14 @@ export const mailServer = pgTable('mail_server', {
 }, t => [unique().on(t.providerId, t.id)])
 export const domain = pgTable('mail_domain', {
   providerId: uuid('provider_id').notNull(), serverId: uuid('server_id').notNull(),
-  legacyId: integer('legacy_id').notNull(), name: text().notNull(), companyId: text('company_id').notNull(),
+  legacyId: legacyDomainId('legacy_id').notNull(), name: text().notNull(), companyId: text('company_id').notNull(),
 }, t => [
   primaryKey({ columns: [t.serverId, t.legacyId] }),
   foreignKey({ columns: [t.providerId, t.serverId], foreignColumns: [mailServer.providerId, mailServer.id] }),
   foreignKey({ columns: [t.providerId, t.companyId], foreignColumns: [company.providerId, company.id] }),
   unique().on(t.serverId, t.name), index().on(t.providerId, t.companyId, t.name),
   check('legacy_id_positive', sql`${t.legacyId} > 0`),
+  check('legacy_id_unsigned_int', sql`${t.legacyId} <= 4294967295`),
 ])
 export const audit = pgTable('audit_event', {
   id: uuid().defaultRandom().primaryKey(), providerId: uuid('provider_id').notNull().references(() => provider.id),
@@ -109,14 +115,16 @@ export const mailOperationStatus = pgEnum('mail_operation_status', ['pending', '
 export const mailOperation = pgTable('mail_operation', {
   id: uuid().primaryKey(), providerId: uuid('provider_id').notNull(),
   actorId: text('actor_id').notNull(), serverId: uuid('server_id').notNull(),
-  legacyId: integer('legacy_id').notNull(), domainName: text('domain_name').notNull(),
+  legacyId: legacyDomainId('legacy_id').notNull(), domainName: text('domain_name').notNull(),
   action: text().notNull(), target: text().notNull(),
   status: mailOperationStatus().default('pending').notNull(),
-  code: text(), resourceId: integer('resource_id'),
+  code: text(), resourceId: legacyRowId('resource_id'),
   createdAt: time('created_at').defaultNow().notNull(),
   updatedAt: time('updated_at').defaultNow().notNull(),
 }, t => [
   foreignKey({ columns: [t.providerId, t.serverId], foreignColumns: [mailServer.providerId, mailServer.id] }),
   index().on(t.providerId, t.actorId, t.createdAt),
   check('mail_operation_legacy_id_positive', sql`${t.legacyId} > 0`),
+  check('mail_operation_legacy_id_unsigned_int', sql`${t.legacyId} <= 4294967295`),
+  check('mail_operation_resource_id_unsigned_bigint', sql`${t.resourceId} between 1 and 18446744073709551615`),
 ])

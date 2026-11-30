@@ -13,7 +13,7 @@ A conexão direta ao agente exige TLS 1.3, CA, nome do servidor e SHA-256 do cer
 | `POST /v1/operations` | Alteração com JSON versionado abaixo. Retorna recibo transacional. |
 | `GET /v1/operations` | `domainId,domainName,operation` → recibo durável ou 404 enquanto ausente. |
 
-IDs são inteiros positivos de 32 bits com sinal. O limite de listagem vai de 1 a 100. A pesquisa trata curingas SQL como literais. `status` aceita `active` ou `suspended`. `next` é nulo quando não há outra página. `active` representa `virtual_users.active = 1`.
+Os identificadores seguem o schema legado. `domainId` é `INT UNSIGNED` (1 a 4294967295) e trafega como número JSON. IDs de caixa e de alias (`id`, `mailboxId`, `aliasId`, `after`, `next` e `resourceId`) são `BIGINT UNSIGNED` (1 a 18446744073709551615). Eles trafegam como texto decimal canônico, sem zeros à esquerda, porque excedem o maior inteiro exato do JavaScript (2^53 − 1). O painel guarda `resourceId` em `numeric(20,0)` e o ID de domínio em `bigint`. O limite de listagem vai de 1 a 100. A pesquisa trata curingas SQL como literais. `status` aceita `active` ou `suspended`. `next` é nulo quando não há outra página. `active` representa `virtual_users.active = 1`.
 
 ## Operações
 
@@ -32,7 +32,7 @@ O agente grava `{operation,status,code,resourceId}` com status `applied` ou `rej
 
 A criação e redefinição usam `{BLF-CRYPT}$2y$`, bcrypt custo 12, de 12 a 72 bytes UTF-8 e rejeição de NUL. Apenas criação ou redefinição grava o hash. As demais alterações preservam os hashes existentes. O agente não oferece exclusão de caixa.
 
-A criação e edição de aliases aceitam um destino do mesmo domínio para todos os papéis. Cada cadeia deve terminar numa caixa ativa e a validação rejeita ciclos, ambiguidades, encaminhamentos entre servidores e catch-all. Uma rota legada que dependa de um alias removido pode exigir manutenção separada. Alterações externas ao agente não participam da trava de concorrência.
+Cada linha de `virtual_aliases` é um par origem e destino com `UNIQUE(source, destination)`. Uma origem legada com vários destinos aparece como várias linhas, cada uma com seu ID, e o Postfix entrega a todas. O agente lista todas as linhas e permite remover uma delas. Ele recusa com `alias_multiple_destinations` a edição de uma linha desse grupo e qualquer cadeia nova que passe por ele. A criação e edição de aliases aceitam um destino do mesmo domínio para todos os papéis. Cada cadeia deve terminar numa caixa ativa e a validação rejeita ciclos, ambiguidades, encaminhamentos entre servidores e catch-all. Uma rota legada que dependa de um alias removido pode exigir manutenção separada. Alterações externas ao agente não participam da trava de concorrência.
 
 O status HTTP 400 indica dados inválidos, 403 modo de leitura, 404 falta de escopo ou de recurso, 409 reutilização incompatível de UUID e 503 falha de serviço. Segredos são omitidos de recibos, auditoria e respostas.
 

@@ -1,0 +1,10 @@
+OK      login master no painel da estação
+OK      pin incompatível recusado pelo painel -> O painel não conseguiu validar o agente. Confira o destino autorizado, o certificado e a disponibilidade do serviço.
+OK      origem loopback direta recusada -> O painel não conseguiu validar o agente. Confira o destino autorizado, o certificado e a disponibilidade do serviço.
+OK      cadastro via túnel SSH real com mTLS e pin -> Conexão validada. Agente em modo somente leitura.
+OK      descoberta pelo agente Linux
+OK      vínculo do domínio -> operacao.jatoba.test	Jatobá (cadeia real)	Papa1 (Debian 13 real) | Vínculos de domínio | operacao.jatoba.test | Papa1 (Debian 13 real) · Jatobá (cadeia real)
+OK      caixa com ID acima de 2^53 exibida e exata -> [{"id":"9007199254740997","email":"suporte@operacao.jatoba.test","active":true}]
+OK      somente leitura na interface
+OK      auditoria registra a consulta
+Cadeia completa aprovada.

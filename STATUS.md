@@ -93,3 +93,93 @@ Base `62a68e9`. Branch local `codex/mvp-homologacao`. O host desta sessão é Wi
 - O Gate 2 `gate_7af2ee4592f5` do Orca condiciona a migração restante à aprovação visual. Os protocolos SMTP, IMAP, LMTP e Roundcube continuam pendentes neste host sem Docker.
 - Validação final dos pilotos: lint com sete avisos preexistentes, typecheck, build, 36 Vitest, Go e sete Playwright aprovados. As 28 capturas em 390, 1280 e 1440 px incluem estados preenchidos, vazios e de falha. O axe executou 19 verificações sem violações. [Evidência](docs/postgrid-v3/evidencias/pilotos/verificacao.json)
 - Gate 2 aprovado. Publicação dos pilotos na main de `agoncalvees/postgrid` autorizada. Servidores, domínios, caixas, aliases, armazenamento e segurança continuam na trilha de migração.
+
+## Compatibilidade com o Papa1 · 30/11/2026
+
+A homologação presencial encontrou divergências entre o schema simulado e o MariaDB real. Esta entrega corrige a compatibilidade para uma nova sessão **somente leitura**. Nenhum acesso ao Papa1 foi feito, o schema legado não foi alterado e só foram usados dados fictícios.
+
+### Mudanças
+
+- **Identificadores.** O agente Go usa `uint32` para `virtual_domains.id` (`INT UNSIGNED`) e `uint64` para caixas e aliases (`BIGINT UNSIGNED`). Esses IDs trafegam na API como texto decimal canônico (`json:",string"`), porque passam de 2^53. Contratos TypeScript: `legacyDomainId` de 1 a 4294967295 e `resourceId` em texto validado até 18446744073709551615. PostgreSQL: migration `0003_legacy_unsigned_identifiers` muda `legacy_id` para `bigint` com limite e `resource_id` para `numeric(20,0)` com limite. Recibos em `postgrid_agent` passam a `INT UNSIGNED`/`BIGINT UNSIGNED`, com `ALTER` idempotente. Novos IDs são lidos pela chave única, e não por `LastInsertId`, que é `int64` em `database/sql`.
+- **Fixtures.** `01-schema.sql` reproduz o schema real: InnoDB, `UNSIGNED`, `VARCHAR(255/320)`, `UNIQUE(source, destination)` e chaves estrangeiras. O servidor A ganhou um alias com dois destinos. O servidor B usa domínio `4000000002`, caixas acima de 2^53 e aliases próximos do limite de `BIGINT UNSIGNED`. Escopos do laboratório, seed e testes de laboratório foram alinhados.
+- **Preflight.** As verificações MariaDB exigem a estrutura real e informam contagens agregadas: colunas que aceitam `NULL`, origens com vários destinos e IDs acima de 2^53 ou 2^31 − 1. O esquema de senha é avaliado em cada `passdb sql` a partir de `doveconf -n`, por [dovecot-passdb-scheme.awk](infrastructure/deploy/dovecot-passdb-scheme.awk), em vez do `default_password_scheme` global. O parser só emite nome e esquema.
+- **Aliases com vários destinos.** A listagem mostra todas as linhas e marca a origem repetida na página. O agente permite remover uma linha e recusa, com `alias_multiple_destinations`, a edição de uma linha do grupo e cadeias novas que passem por ele. Endereços legados de até 320 caracteres são aceitos na leitura e como testemunha de concorrência. Colisões com o índice composto viram `address_conflict`, e não 503. `active` nulo é tratado como suspenso, como nos filtros `active = 1` do Postfix e do Dovecot.
+- **Escrita.** Continua desabilitada por padrão nas duas pontas, coberta por `production-write-default.test.ts` e pelo teste Go do handler sem escritor.
+
+### Evidências neste host (Windows x86-64, sem Docker)
+
+- `pnpm lint`: 0 erros, 7 avisos preexistentes do Untitled UI. `pnpm typecheck` e `pnpm build` passaram.
+- `pnpm test`: 13 arquivos e 50 testes Vitest. Os novos `legacy-identifiers.test.ts` e `preflight-legacy.test.ts` cobrem os limites, a precisão acima de 2^53, endereços de 320 caracteres, o parser do Dovecot e as expectativas do preflight.
+- Go 1.25.14 (toolchain oficial com checksum conferido, em diretório temporário): `gofmt`, `go vet ./...` e `go test ./...` com 15 testes passaram, além de `go vet` e build para Linux AMD64. `-race` exige cgo e ficou para a CI.
+- `bash -n` no preflight e `node --check` no smoke do laboratório passaram. `drizzle-kit generate` produziu somente a migration 0003.
+- Playwright: `--list` encontrou 9 testes e2e e 7 de laboratório. Eles **não foram executados** aqui porque exigem PostgreSQL, agente e MariaDB.
+
+### Ensaio isolado com MariaDB 11.8.6 nativo (Windows, loopback)
+
+MariaDB 11.8.6 winx64 oficial, com checksum conferido, rodou em duas instâncias temporárias em `127.0.0.1`, uma para cada servidor do laboratório. O agente desta release foi compilado e chamado por mTLS TLS 1.3 com PKI fictícia. Fixtures, `write-plane.sql` e permissões por coluna foram carregados a partir do repositório. Nada saiu da máquina, e as senhas aleatórias ficaram só em arquivos temporários.
+
+- **Preflight MariaDB.** O bloco SQL do script, extraído sem alteração, retornou `1` nas oito verificações nas duas instâncias. Contagens: um alias com vários destinos em cada servidor; no B, seis IDs acima de 2^53 e um domínio acima de 2^31 − 1. Contra o schema simulado anterior, quatro verificações retornaram `0`: IDs sem sinal, `domain_id` sem sinal, tamanhos e unicidade composta.
+- **Upgrade do `write-plane.sql`.** Aplicado duas vezes sobre a tabela de recibos da versão anterior, com uma linha existente. As colunas passaram a `int unsigned`, `varchar(600)` e `bigint unsigned`, e a linha foi preservada.
+- **Leitura, agente sem escrita.** O health informou `writes:false` e a escrita recebeu 403. A descoberta devolveu o domínio `4000000002`. A paginação de caixas e aliases foi exata com cursores `9007199254740993` e `18446744073709550003`. O detalhe da caixa `9007199254740993` foi correto. A busca devolveu as duas linhas do alias `equipe@`. Escopo trocado, ID de domínio acima de `UINT_MAX` e ID de caixa acima de `UINT64_MAX` foram recusados.
+- **Operações, agente com credencial de escrita isolada.** Foram 18 verificações aprovadas. Caixa criada com ID `9007199254740998` e alias com ID `18446744073709550006`, ambos idênticos no recibo e no MariaDB. Suspensão pelo ID textual com reenvio idempotente e recibo durável. UUID reutilizado recebeu 409 e ID numérico JSON recebeu 400. Edição de linha do grupo e cadeia nova pelo grupo foram recusadas com `alias_multiple_destinations`. Origem existente recebeu `address_conflict` e destino suspenso recebeu `invalid_destination`. Remover uma linha do grupo foi aceito, e com destino único a edição voltou a ser aceita. Testemunha antiga recebeu `stale_alias`. O hash gravado usa `{BLF-CRYPT}$2y$12$`, conferido por consulta booleana, sem exibir o hash.
+- Fora deste ensaio: Postfix, Dovecot, Roundcube, painel com PostgreSQL e Playwright.
+
+### Pendências antes da sessão presencial
+
+- Executar `pnpm lab:up` e `pnpm lab:test` em Engine Linux, que inclui as consultas com IDs largos pelo painel, o alias com vários destinos, a entrega SMTP a todos os destinos e o parser contra o `doveconf -n` dos contêineres. Executar a suíte e2e com `go test -race` na CI.
+- Aplicar a migration 0003 no PostgreSQL administrativo da homologação antes de subir o painel. Em instalações com `postgrid_agent` já criado, reaplicar `write-plane.sql` somente se a escrita for autorizada no futuro.
+- Seguir a seção [Release de compatibilidade com o Papa1](docs/HOMOLOGACAO.md#release-de-compatibilidade-com-o-papa1-somente-leitura) do roteiro presencial.
+
+## Candidato de release Papa1 somente leitura · 30/11/2026
+
+Pacote em [release/papa1-readonly/](release/papa1-readonly/README.md), versão `2026.11.30-papa1-readonly-rc1`. O arquivo de transferência e seu SHA-256 ficam em `release/`, gerados por [build-papa1-readonly.sh](infrastructure/release/build-papa1-readonly.sh). Nenhum servidor da TRIADE foi acessado. O pacote não contém credenciais, chaves, certificados ou dados reais, e não instala Docker, PostgreSQL nem outros serviços.
+
+- **Build somente leitura.** Com `-tags readonly`, o agente sai com erro se `MAIL_WRITE_ENABLED`, `MAIL_WRITE_DSN_FILE`, `AGENT_MAIL_ROOT` ou um `AGENT_LISTEN` diferente de `127.0.0.1:8443` estiverem configurados. O padrão também é `127.0.0.1:8443`. `postgrid-agent --version` informa `(read-only)`, o instalador exige isso, e o log de início informa `writes false, storage false`. A build padrão mantém o comportamento anterior. A CI passa a testar as duas.
+- **Binário.** Linux AMD64 estático, SHA-256 `6865e3da5506eb8388b4c47277bc4d8fc797ea3b1729dc1c5c2722bed5870926`, reprodutível em recompilação independente.
+- **Pacote.** Instalador Debian 13 que confere o manifesto, o ELF e o modo somente leitura e não inicia o serviço. Unidade com usuário sem privilégios, `IPAddressDeny=any`/`IPAddressAllow=localhost`, `SocketBindAllow=tcp:8443` e filtro de syscalls. SQL de credencial com `SELECT` em 10 colunas. Script de provisionamento que não exibe a senha. Gerador de PKI. Procedimentos de certificados, túnel SSH e rollback. Preflight corrigido, `validar.sh` e relatório de testes.
+- **Ensaio isolado** (MariaDB 11.8.6 nativo e agente `readonly` do mesmo código-fonte): 28/28 verificações de privilégio, com `password`, `INSERT`, `UPDATE` e `DELETE` recusados pelo próprio MariaDB; 20/20 do agente (único socket `127.0.0.1:8443`, outra CA, pin incompatível, sem certificado e TLS 1.2 recusados, escrita 403, armazenamento 503); 8/8 inícios recusados com configuração insegura. Detalhes em [RELATORIO-TESTES.md](release/papa1-readonly/RELATORIO-TESTES.md).
+- **Correção encontrada no ensaio.** `SHOW GRANTS` imprime o hash da senha. `verificar-leitor.sql` passou a usar `information_schema` e `mysql.user` sem a coluna de senha.
+- Suítes: lint com 0 erros, typecheck, build, 56 testes Vitest (incluindo `release-papa1.test.ts`), `go vet` e `go test` nas duas builds, e `bash -n` nos scripts.
+
+### Pendências obrigatórias de validação em ambiente isolado
+
+1. Migration PostgreSQL `0003_legacy_unsigned_identifiers` sobre cópia restaurada do PostgreSQL administrativo, com ensaio de rollback.
+2. Integração do painel com o agente pelo túnel SSH. O painel recusa destinos de loopback fora do laboratório local e roda em contêiner; é preciso mudança de código ou de topologia e testes de pin, escopo, papéis e indisponibilidade.
+3. Laboratório completo de protocolos (`pnpm lab:up` e `pnpm lab:test`), com SMTP, IMAP, LMTP, Roundcube e Playwright.
+4. Binário Linux e unidade systemd num Debian 13 isolado: `systemd-analyze verify` e `security`, `shellcheck`, `instalar.sh`, `validar.sh`, `rollback.sh` e `provisionar-leitor.sh` executados de fato.
+5. Túnel SSH restrito (`permitopen`) num `sshd` Debian isolado.
+
+## Integração do painel por túnel SSH · 30/11/2026 (em andamento)
+
+A autorização da TRIADE para o piloto somente leitura foi recebida. Nenhum servidor da TRIADE foi acessado. RC1 permanece congelada: arquivos somente leitura, conferidos contra o próprio `SHA256SUMS`, e o build recusa regerá-la. RC2 está em preparação em `release/papa1-readonly-rc2/`.
+
+### Entregue e validado nesta estação (Windows 10, sem Docker)
+
+- **Modo túnel do painel (`POSTGRID_AGENT_TUNNELS`).**
+  - O operador configura um mapa estático de origem lógica para uma porta local em `127.0.0.1` ou `[::1]`.
+  - O nome lógico não é resolvido por DNS e é o nome TLS conferido contra o SAN, junto com a CA e o pin.
+  - Loopback continua bloqueado fora do mapa, configurações inválidas falham fechadas e redirecionamentos não são seguidos.
+  - Modelo de ameaças em [TUNEL-PAINEL.md](docs/TUNEL-PAINEL.md). 15 testes novos em `agent-tunnel.test.ts`.
+- **Correção de diagnóstico.** O painel mostrava "Não foi possível concluir a operação" para qualquer erro administrativo, inclusive agente indisponível, porque a API devolve códigos `snake_case`. O mapeamento foi corrigido em `admin-messages.ts`, com teste.
+- **PostgreSQL 18.4 dedicado.** Binários oficiais EDB por HTTPS, que não são assinados nem têm checksum publicado (hash registrado: `7effe34c…7858`). Instância local em `127.0.0.1:55432`, com SCRAM e papéis `postgrid`/`postgrid_app` separados.
+  - Migrations completas, incluindo a `0003`, aplicadas em bases limpas.
+  - Atualização de uma base com 0000–0002 e dados no limite antigo (`2147483647`): 16/16 verificações, com dados preservados, tipos ampliados e limites `INT UNSIGNED`/`BIGINT UNSIGNED` aplicados pelo banco.
+  - Comportamento documentado: `numeric(20,0)` arredonda `1.5`. O controle efetivo é o contrato da aplicação, que aceita só texto canônico.
+- **Laboratório nativo** ([native-lab.mjs](infrastructure/windows/native-lab.mjs)): PostgreSQL dedicado, dois MariaDB 11.8.6 com o schema real e a credencial do pacote, o agente `readonly` como "Papa1", um segundo agente e túneis locais de laboratório.
+- **Integração pela interface: Playwright aprovado.**
+  - `tests/integration/tunnel.spec.ts`, 8/8 em base limpa:
+    - **Servidores:** cadastro via túnel com mTLS e pin; recusa de 4 origens não autorizadas, incluindo loopback, e de pin errado; recusa de duplicidade.
+    - **Empresas e domínios:** cadastro de empresas, descoberta e vínculo de domínios.
+    - **Inventário:** caixas com IDs acima de 2^53 (exatos, sem colisão em 2^53 ± 1); paginação; aliases com vários destinos e IDs próximos de 2^64.
+    - **Permissões:** escrita bloqueada no painel e no agente; isolamento do gestor, que não cadastra endpoint.
+    - **Operação:** agente indisponível com recuperação; auditoria sem segredos; TOTP do master.
+  - `tests/integration/operator.spec.ts`: 1/1.
+  - Suíte e2e existente via túneis: 9/9 (`mail-feedback` com `POSTGRID_MAIL_WRITES=0` explícito).
+- **Estação Windows** ([workstation.mjs](infrastructure/windows/workstation.mjs), [ESTACAO-WINDOWS.md](docs/ESTACAO-WINDOWS.md)): painel nativo em `127.0.0.1:3230`, PostgreSQL dedicado em `55433`, segredos com ACL só do usuário e túnel do Papa1 em `28443`. Validado numa instalação descartável: init, migrations, bootstrap, importação de PKI, login no navegador, cadastro do Papa1 pela porta 28443 e descoberta.
+- **Runbook presencial** em 14 etapas, cada uma com resultado esperado, critério e rollback: [RUNBOOK-PAPA1.md](release/papa1-readonly-rc2/RUNBOOK-PAPA1.md).
+- **Suítes:** lint com 0 erros, typecheck, 78 testes Vitest, e Go nas duas builds.
+
+### Bloqueio atual
+
+- Validação Debian 13 com systemd, `sshd` real e laboratório de protocolos: aguarda o **reinício do Windows** para ativar o WSL2. O componente foi instalado pelo responsável e falta o reboot. O script dos gates está pronto em [validar-debian13.sh](infrastructure/debian/validar-debian13.sh).
+- O pacote RC2 final (binário, manifesto e arquivo) será gerado depois desses gates.

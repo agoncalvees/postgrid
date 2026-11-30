@@ -30,7 +30,7 @@ Postfix, Dovecot, Maildir e Roundcube existentes operam sem depender do painel o
 
 ## Limites
 
-- Destinos de alias são individuais, internos ao domínio de origem e devem terminar numa caixa ativa. Essa política elimina novos caminhos entre agentes. Escritas legadas externas ao Postgrid ficam fora da trava de concorrência.
+- Aliases legados com vários destinos são listados linha a linha e só podem ter linhas removidas pelo Postgrid. Destinos novos são individuais, internos ao domínio de origem e devem terminar numa caixa ativa. Essa política elimina novos caminhos entre agentes. Escritas legadas externas ao Postgrid ficam fora da trava de concorrência.
 - A validade de novas sessões após troca de estado, sessões já estabelecidas, aliases e filas SMTP depende da configuração do MTA e do Dovecot. O painel mostra o estado legado e não encerra sessões ou filas.
 - Armazenamento usa cache do agente e metadados Linux. O limite atual é 500 caixas por domínio e 40 domínios por agrupamento no painel. Amostras incompletas são indicadas e os bytes alocados não correspondem a quotas.
 - A homologação de protocolos, das arquiteturas e dos procedimentos de instalação está registrada em [STATUS.md](../STATUS.md). Use o [checklist presencial](HOMOLOGACAO.md) para a próxima etapa.

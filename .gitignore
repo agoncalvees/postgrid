@@ -8,3 +8,8 @@ node_modules/
 playwright-report/
 test-results/
 apps/web/next-env.d.ts
+
+# Release artifacts (binaries and archives are rebuilt from source)
+release/*/bin/
+release/*.tar.gz
+release/*.tar.gz.sha256

@@ -51,5 +51,6 @@ export const mailManagement = {
     alias_missing: 'O alias não está disponível neste domínio.',
     stale_alias: 'O alias mudou. Atualize a lista antes de editar.',
     graph_limit: 'A cadeia de destinos excede o limite de verificação.',
+    alias_multiple_destinations: 'O endereço legado tem vários destinos. Edite essa lista diretamente no servidor de e-mail.',
   },
 }

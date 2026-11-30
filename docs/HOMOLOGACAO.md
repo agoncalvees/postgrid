@@ -2,6 +2,30 @@
 
 Este roteiro é para segunda-feira, 30/11/2026, com os responsáveis pela infraestrutura, pelo e-mail e pelo Postgrid. Use a release identificada por commit e digests e registre versão, evidência, responsável, horário e aprovação em cada etapa. Consulte o [status de desenvolvimento](../STATUS.md) para as evidências já produzidas. Os itens seguintes aguardam validação no ambiente presencial.
 
+## Release de compatibilidade com o Papa1 (somente leitura)
+
+A homologação de 30/11/2026 encontrou divergências entre o schema simulado e o MariaDB real do Papa1. Esta release corrige a compatibilidade e se destina a uma nova sessão presencial **somente em modo leitura**. As etapas 1 a 4 se aplicam. A etapa 5 permanece fora do escopo até nova autorização escrita, e `POSTGRID_MAIL_WRITES` e `MAIL_WRITE_ENABLED` continuam ausentes ou iguais a `0`.
+
+Ambiente confirmado: Debian 13.7 AMD64, Postfix 3.10.13, Dovecot 2.4.1-4, MariaDB 11.8.6, Roundcube 1.6.20, Maildir, LMTP, `BLF-CRYPT` no bloco `passdb sql` e cache de autenticação desabilitado.
+
+| Item do schema real | Tratamento nesta release |
+| --- | --- |
+| `virtual_domains.id INT UNSIGNED`, `name VARCHAR(255) UNIQUE` | Agente usa `uint32`; painel valida 1 a 4294967295 e guarda em `bigint`. |
+| `virtual_users.id` e `virtual_aliases.id BIGINT UNSIGNED` | Agente usa `uint64`; a API trafega texto decimal; o painel guarda `numeric(20,0)`. Nenhum ID passa por `Number`. |
+| `domain_id INT UNSIGNED` com chave estrangeira | Preflight exige o tipo e as duas chaves estrangeiras. |
+| `email`, `source` e `destination VARCHAR(320)` | Leitura e recibos aceitam até 320 caracteres. Endereços novos continuam limitados a 254. |
+| `UNIQUE(source, destination)` em aliases | Preflight exige o índice composto. Origens com vários destinos são listadas linha a linha, e o agente recusa editá-las (`alias_multiple_destinations`). |
+| InnoDB | Preflight exige InnoDB nas três tabelas. |
+| `BLF-CRYPT` dentro de `passdb sql` | Preflight lê `doveconf -n` e avalia o esquema efetivo de cada passdb SQL, em vez do valor global. |
+
+**Use a RC2** (`release/papa1-readonly-rc2`) e o roteiro [RUNBOOK-PAPA1.md](../release/papa1-readonly-rc2/RUNBOOK-PAPA1.md), em 14 etapas, cada uma com resultado esperado, critério e rollback. A RC1 permanece como referência, mas **sua instrução de túnel SSH não deve ser usada**: sem `permitlisten`, a conta de túnel podia abrir portas no servidor com `ssh -R`. A correção foi provada contra `sshd` real na RC2. O pacote de instalação somente leitura anterior está em [release/papa1-readonly](../release/papa1-readonly/README.md) e tem sequência própria de instalação, validação e rollback. Pendências obrigatórias de validação em ambiente isolado, antes de qualquer uso além da homologação do agente: migration PostgreSQL 0003, integração do painel pelo túnel SSH, laboratório completo de protocolos, unidade systemd em Debian 13 isolado e túnel SSH restrito.
+
+Pontos a registrar durante a sessão, sem copiar dados:
+
+- [ ] Preflight sem `REVISAR` nas linhas de MariaDB e Dovecot. Registre as linhas informativas: colunas que aceitam `NULL`, origens de alias com vários destinos, IDs de conta ou alias acima de 2^53 e IDs de domínio acima de 2^31 − 1. São contagens agregadas, sem endereços.
+- [ ] Na consulta do inventário, abra pelo menos um domínio com aliases de vários destinos, se houver, e confirme que todas as linhas aparecem e que os IDs exibidos em `/api/aliases` e `/api/mailboxes` são idênticos aos do MariaDB para uma amostra autorizada.
+- [ ] Health mTLS informa `writes:false` e as telas de caixas e aliases mostram o aviso de somente leitura.
+
 ## Preparação da sessão e registro
 
 - [ ] Confirme Debian 13 (`trixie`), `x86_64` e `amd64` com `cat /etc/os-release`, `uname -m` e `dpkg --print-architecture`. Registre as saídas e compare com AMD64; divergência bloqueia a sessão.
@@ -22,8 +46,8 @@ docker image ls --digests --format '{{.Repository}}:{{.Tag}} {{.Digest}}' > /var
 ## 1. Verificações somente leitura
 
 - [ ] Confirme autorização para o host, período, observações permitidas e responsáveis. Registre os contatos para escalonamento e o ponto de retorno.
-- [ ] Execute o preflight abaixo e registre apenas seu resumo. Ele consulta o sistema, valores selecionados e metadados MariaDB pelo socket. Um resultado `REVISAR` exige avaliação antes de prosseguir. Em implantação Roundcube a partir de código, informe `--roundcube-root` com o caminho local. Use `--db-socket` e `--db-user` apenas quando o DBA precisar indicar outra identidade autenticada pelo socket.
-- [ ] Confirme Debian 13 AMD64, Postfix 3.10.13, Dovecot 2.4.1, MariaDB 11.8.6 e Roundcube 1.6.20. Documente diferenças de versão e confirme compatibilidade com os responsáveis.
+- [ ] Execute o preflight abaixo a partir do checkout da release, porque ele usa `infrastructure/deploy/dovecot-passdb-scheme.awk` ao lado do script. Registre apenas seu resumo. Ele consulta o sistema, valores selecionados, metadados MariaDB e contagens agregadas pelo socket. Um resultado `REVISAR` exige avaliação antes de prosseguir. Em implantação Roundcube a partir de código, informe `--roundcube-root` com o caminho local. Use `--db-socket` e `--db-user` apenas quando o DBA precisar indicar outra identidade autenticada pelo socket.
+- [ ] Confirme Debian 13 AMD64, Postfix 3.10.13, Dovecot 2.4.1 (pacote 2.4.1-4), MariaDB 11.8.6 e Roundcube 1.6.20. Documente diferenças de versão e confirme compatibilidade com os responsáveis.
 - [ ] Em sessão local protegida, confira os mapas Postfix de domínios, contas ativas e aliases, o filtro de autenticação do Dovecot, as diretivas LMTP, Maildir, cache e o esquema padrão. Registre somente a conclusão das comparações. Preserve configurações e identidades existentes.
 - [ ] Confirme resolução DNS, rotas privadas, relógio, porta, PKI e estado de carga e armazenamento. Combine o domínio e a caixa de teste, o remetente e o destinatário autorizados. Valide em ambiente isolado o backup e a restauração antes de autorizar instalação ou escrita.
 

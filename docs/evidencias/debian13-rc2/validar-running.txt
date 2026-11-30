@@ -1,0 +1,23 @@
+OK         binário instalado é a build somente leitura
+OK         unidade instalada idêntica à do pacote
+OK         nenhum drop-in altera a unidade
+OK         systemd-analyze verify sem erros
+OK         agent.env protegido (root:root 0600)
+OK         AGENT_LISTEN=127.0.0.1:8443
+OK         sem configuração de escrita ou de coleta de armazenamento
+OK         MAIL_DOMAIN_SCOPES preenchido com pares id:nome
+OK         AGENT_CLIENT_PIN preenchido (SHA-256 hexadecimal)
+OK         segredo mail-read.dsn protegido (root:root 0600)
+OK         segredo panel-ca.pem protegido (root:root 0600)
+OK         segredo agent.pem protegido (root:root 0600)
+OK         segredo agent-key.pem protegido (root:root 0600)
+OK         DSN usa a conta postgrid_reader pelo socket local
+OK         certificado do agente emitido pela CA instalada
+OK         nenhuma chave da CA no host
+OK         unidade com IPAddressDeny=any
+OK         unidade executa como postgrid-agent
+OK         unidade com NoNewPrivileges
+OK         serviço ativo
+OK         agente escuta somente em 127.0.0.1:8443
+OK         log de início informa escrita e coleta desligadas
+Validação local concluída sem pendências.

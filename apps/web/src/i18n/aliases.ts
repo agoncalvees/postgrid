@@ -12,6 +12,8 @@ export const aliasMessages = {
   destinationHint: 'O destino precisa ser uma caixa ativa do mesmo domínio.',
   actions: 'Ações',
   edit: 'Editar',
+  multipleDestinations: 'Vários destinos',
+  multipleDestinationsHint: 'Endereço legado com mais de um destino. A edição fica no servidor de e-mail; a remoção afeta apenas esta linha.',
   remove: 'Remover',
   confirm: { 'alias.create': 'Criar alias', 'alias.update': 'Salvar alteração', 'alias.remove': 'Confirmar remoção' },
   cancel: 'Cancelar',

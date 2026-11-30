@@ -1,0 +1,15 @@
+User	Host	max_user_connections
+postgrid_reader	localhost	8
+TABLE_NAME	COLUMN_NAME	PRIVILEGE_TYPE
+virtual_aliases	destination	SELECT
+virtual_aliases	domain_id	SELECT
+virtual_aliases	id	SELECT
+virtual_aliases	source	SELECT
+virtual_domains	id	SELECT
+virtual_domains	name	SELECT
+virtual_users	active	SELECT
+virtual_users	domain_id	SELECT
+virtual_users	email	SELECT
+virtual_users	id	SELECT
+privilegios_de_tabela_ou_globais
+0

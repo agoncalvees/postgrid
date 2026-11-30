@@ -1,0 +1,75 @@
+Postgrid · alterações da compatibilidade Papa1 e do candidato 2026.11.30-papa1-readonly-rc1
+Base: árvore recebida em 30/11/2026 (sem Git). Listagem relativa à raiz do projeto.
+
+Alterados:
+  .github/workflows/ci.yml
+  .gitignore
+  STATUS.md
+  agent/aliases.go
+  agent/discovery.go
+  agent/main.go
+  agent/query.go
+  agent/storage.go
+  agent/store.go
+  agent/write.go
+  apps/web/scripts/seed.ts
+  apps/web/src/components/aliases.tsx
+  apps/web/src/components/mailbox-actions.tsx
+  apps/web/src/components/mailboxes.tsx
+  apps/web/src/components/storage.tsx
+  apps/web/src/i18n/aliases.ts
+  apps/web/src/i18n/mail-management.ts
+  apps/web/src/lib/admin-contract.ts
+  apps/web/src/server/storage-snapshot.ts
+  compose.lab.yaml
+  docs/HOMOLOGACAO.md
+  docs/agente.md
+  docs/arquitetura.md
+  infrastructure/agent-sql/write-plane.sql
+  infrastructure/deploy/preflight-agent.sh
+  infrastructure/local/lab-smoke.mjs
+  infrastructure/local/mail/fixtures-b.sql
+  infrastructure/mariadb/01-schema.sql
+  infrastructure/mariadb/02-fixtures.sql
+  packages/contracts/src/index.ts
+  packages/database/migrations/meta/_journal.json
+  packages/database/src/schema.ts
+  tests/lab/mailbox.spec.ts
+  tests/lab/protocols.spec.ts
+  tests/unit/mailbox-writes.test.ts
+  tests/unit/production-write-default.test.ts
+
+Novos:
+  agent/identifiers_test.go
+  agent/release.go
+  agent/release_readonly.go
+  agent/release_readonly_test.go
+  agent/release_standard.go
+  agent/release_standard_test.go
+  agent/release_test.go
+  infrastructure/deploy/dovecot-passdb-scheme.awk
+  infrastructure/release/build-papa1-readonly.sh
+  packages/database/migrations/0003_legacy_unsigned_identifiers.sql
+  packages/database/migrations/meta/0003_snapshot.json
+  release/papa1-readonly/README.md
+  release/papa1-readonly/RELATORIO-TESTES.md
+  release/papa1-readonly/SHA256SUMS
+  release/papa1-readonly/VERSAO.txt
+  release/papa1-readonly/config/agent.env
+  release/papa1-readonly/docs/CERTIFICADOS.md
+  release/papa1-readonly/docs/ROLLBACK.md
+  release/papa1-readonly/docs/TUNEL-SSH.md
+  release/papa1-readonly/instalar.sh
+  release/papa1-readonly/mariadb/provisionar-leitor.sh
+  release/papa1-readonly/pki/gerar-certificados.sh
+  release/papa1-readonly/preflight/dovecot-passdb-scheme.awk
+  release/papa1-readonly/preflight/preflight-agent.sh
+  release/papa1-readonly/rollback.sh
+  release/papa1-readonly/sql/provisionar-leitor.sql
+  release/papa1-readonly/sql/revogar-leitor.sql
+  release/papa1-readonly/sql/verificar-leitor.sql
+  release/papa1-readonly/systemd/postgrid-agent.service
+  release/papa1-readonly/validar.sh
+  tests/unit/legacy-identifiers.test.ts
+  tests/unit/preflight-legacy.test.ts
+  tests/unit/release-papa1.test.ts

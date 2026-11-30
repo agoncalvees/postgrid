@@ -1,11 +1,12 @@
 import 'server-only'
+import { legacyAddress, resourceId } from '@postgrid/contracts'
 import { z } from 'zod'
 import { callAgent, type AgentEndpoint } from './agent'
 
 const snapshot = z.strictObject({
   sampledAt: z.iso.datetime(), complete: z.boolean(),
   items: z.array(z.strictObject({
-    id: z.int().positive(), email: z.string().max(254), diskBytes: z.int().nonnegative(),
+    id: resourceId, email: legacyAddress, diskBytes: z.int().nonnegative(),
     logicalBytes: z.int().nonnegative(), available: z.boolean(),
   })).max(500),
 })

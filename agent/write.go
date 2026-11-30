@@ -27,15 +27,17 @@ var (
 	localPattern         = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9._+-]{0,62}[a-z0-9])?$`)
 )
 
+// MailboxID and AliasID are BIGINT UNSIGNED in the legacy schema and travel as
+// decimal JSON strings. DomainID is INT UNSIGNED and fits a JSON number.
 type writeRequest struct {
 	Operation           string `json:"operation"`
-	DomainID            int32  `json:"domainId"`
+	DomainID            uint32 `json:"domainId"`
 	DomainName          string `json:"domainName"`
 	Action              string `json:"action"`
-	MailboxID           int32  `json:"mailboxId"`
+	MailboxID           uint64 `json:"mailboxId,string"`
 	Email               string `json:"email"`
 	Password            string `json:"password"`
-	AliasID             int32  `json:"aliasId"`
+	AliasID             uint64 `json:"aliasId,string"`
 	Source              string `json:"source"`
 	Destination         string `json:"destination"`
 	PreviousSource      string `json:"previousSource"`
@@ -45,11 +47,11 @@ type writeReceipt struct {
 	Operation  string  `json:"operation"`
 	Status     string  `json:"status"`
 	Code       *string `json:"code"`
-	ResourceID *int32  `json:"resourceId"`
+	ResourceID *uint64 `json:"resourceId,string"`
 }
 type storedReceipt struct {
 	writeReceipt
-	domainID   int32
+	domainID   uint32
 	domainName string
 	action     string
 	target     string
@@ -83,11 +85,11 @@ func (input writeRequest) target() (string, error) {
 		}
 	case "mailbox.password":
 		if input.MailboxID > 0 && input.Email == "" && len(input.Password) >= 12 {
-			return strconv.Itoa(int(input.MailboxID)), nil
+			return strconv.FormatUint(input.MailboxID, 10), nil
 		}
 	case "mailbox.suspend", "mailbox.reactivate":
 		if input.MailboxID > 0 && input.Email == "" && input.Password == "" {
-			return strconv.Itoa(int(input.MailboxID)), nil
+			return strconv.FormatUint(input.MailboxID, 10), nil
 		}
 	}
 	return "", errInvalidWrite
@@ -216,7 +218,7 @@ func applyMailbox(ctx context.Context, tx *sql.Tx, input writeRequest, hash stri
 }
 
 func insertMailbox(ctx context.Context, tx *sql.Tx, input writeRequest, hash string) (writeReceipt, error) {
-	var aliasID int32
+	var aliasID uint64
 	err := tx.QueryRowContext(ctx, "SELECT id FROM virtual_aliases WHERE source = ? LIMIT 1", input.Email).Scan(&aliasID)
 	if err == nil {
 		return rejected(input.Operation, "address_conflict"), nil
@@ -225,21 +227,28 @@ func insertMailbox(ctx context.Context, tx *sql.Tx, input writeRequest, hash str
 		return writeReceipt{}, err
 	}
 
-	result, err := tx.ExecContext(ctx, "INSERT INTO virtual_users (domain_id, email, password, active) VALUES (?, ?, ?, 1)",
+	_, err = tx.ExecContext(ctx, "INSERT INTO virtual_users (domain_id, email, password, active) VALUES (?, ?, ?, 1)",
 		input.DomainID, input.Email, hash)
-	var mysqlErr *mysql.MySQLError
-	if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062 {
+	if duplicateKey(err) {
 		return rejected(input.Operation, "address_conflict"), nil
 	}
 	if err != nil {
 		return writeReceipt{}, err
 	}
-	id, err := result.LastInsertId()
-	if err != nil || id < 1 || id > 2147483647 {
+	// database/sql exposes LastInsertId as a signed 64-bit value. The unique
+	// email identifies the new row without truncating a BIGINT UNSIGNED key.
+	var resourceID uint64
+	err = tx.QueryRowContext(ctx, "SELECT id FROM virtual_users WHERE email = ? AND domain_id = ?",
+		input.Email, input.DomainID).Scan(&resourceID)
+	if err != nil || resourceID < 1 {
 		return writeReceipt{}, errors.New("invalid inserted mailbox identity")
 	}
-	resourceID := int32(id)
 	return writeReceipt{Operation: input.Operation, Status: "applied", ResourceID: &resourceID}, nil
+}
+
+func duplicateKey(err error) bool {
+	var mysqlErr *mysql.MySQLError
+	return errors.As(err, &mysqlErr) && mysqlErr.Number == 1062
 }
 
 func writeHandler(writer *sql.DB, allowed map[domainScope]struct{}) http.HandlerFunc {

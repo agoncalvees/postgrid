@@ -79,7 +79,7 @@ test('409 de escrita oferece consulta de recibo e explica quando ainda não exis
 test('distingue domínio, operador, origem e forma de requisições manipuladas', async ({ browser }) => {
   const manager = await browser.newPage({ baseURL: origin })
   await signIn(manager, 'MANAGER')
-  const request = { server, domain: 'jatoba.test', action: 'mailbox.suspend', mailboxId: 1, operation: randomUUID() }
+  const request = { server, domain: 'jatoba.test', action: 'mailbox.suspend', mailboxId: '1', operation: randomUUID() }
   const allowedOrigin = { headers: { origin } }
   expect((await manager.request.post('/api/mailboxes', { ...allowedOrigin, data: request })).status()).toBe(404)
   expect((await manager.request.get(`/api/aliases?${new URLSearchParams({ server, domain: 'jatoba.test' })}`)).status()).toBe(404)
