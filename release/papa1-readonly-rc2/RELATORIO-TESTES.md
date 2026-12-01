@@ -70,7 +70,7 @@ O painel no Windows, iniciado por `workstation.mjs`, conecta por **OpenSSH real*
 
 ## Laboratório de protocolos (SMTP, IMAP, LMTP, Roundcube)
 
-RESULTADO_LAB
+**Não concluído.** `pnpm lab:up` em Docker 26 dentro do Debian 13 (WSL2) falhou no `apt-get` do build da imagem de e-mail (saída 17), e a causa não foi investigada. Uma tentativa anterior foi interrompida por desligamento externo da VM WSL. SMTP, IMAP, LMTP e Roundcube **não** foram exercitados nesta RC. A RC não altera Postfix, Dovecot nem Roundcube no Papa1.
 
 ## Diferenças conhecidas em relação ao Papa1
 
@@ -80,4 +80,6 @@ RESULTADO_LAB
 
 ## Pendências
 
-PENDENCIAS_LAB
+1. Laboratório de protocolos (acima).
+2. No Papa1: confirmar a continuidade do e-mail na etapa 14 do RUNBOOK, com o agente ativo e parado.
+3. Preflight Dovecot contra o `doveconf -n` real do Papa1 (etapa 3).
